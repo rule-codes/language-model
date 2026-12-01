@@ -1,0 +1,8 @@
+description: "A language model as a contract: turns, tool uses, a round loop and a token meter, with a Chat Completions adapter."
+topics:
+  - compositions
+  - language-model
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: compositions
