@@ -6,121 +6,121 @@ import Testing
 import Time
 
 extension Language.Model {
-  @Suite struct `metered Tests` {
-    final class Now: Sendable {
-      let seconds: Atomic<Int64>
-      init(_ seconds: Int64) { self.seconds = .init(seconds) }
-      func set(_ value: Int64) { seconds.store(value, ordering: .relaxed) }
-      func callAsFunction() -> Time.Instant {
-        .init(secondsSinceUnixEpoch: seconds.load(ordering: .relaxed))
-      }
+    @Suite struct `metered Tests` {
+        final class Now: Sendable {
+            let seconds: Atomic<Int64>
+            init(_ seconds: Int64) { self.seconds = .init(seconds) }
+            func set(_ value: Int64) { seconds.store(value, ordering: .relaxed) }
+            func callAsFunction() -> Time.Instant {
+                .init(secondsSinceUnixEpoch: seconds.load(ordering: .relaxed))
+            }
+        }
+
+        /// 2026-12-01T10:00:00Z, 2026-12-01T23:30:00Z, 2026-12-02T08:00:00Z and 2027-01-01T09:00:00Z.
+        static let morning: Int64 = 1_796_119_200
+        static let night: Int64 = 1_796_167_800
+        static let tomorrow: Int64 = 1_796_198_400
+        static let january: Int64 = 1_798_794_000
+
+        static let first = try! Gregorian.Date(year: 2026, month: .december, day: 1)
+        static let second = try! Gregorian.Date(year: 2026, month: .december, day: 2)
+
+        static let turn = Language.Model.Turn(entries: [.person("Hello.")])
+
+        static func memory(
+            day: Language.Model.Tokens = 1000,
+            month: Language.Model.Tokens = 10_000,
+            at now: Now = Now(morning),
+            rule: Time.Zone.Rule = .init { _ in .utc }
+        ) -> Language.Model.Meter.Memory {
+            .init(allowance: .init(day: day, month: month), rule: rule, now: { now() })
+        }
+
+        @Test func `a call reserves its bound before and settles with the reply's tokens after`()
+            async throws
+        {
+            let memory = Self.memory()
+            let script = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 42)])
+            let model = script.model.metered(by: memory.meter) { _ in 100 }
+            let reply = try await model(Self.turn)
+            #expect(reply.tokens == 42)
+            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 42)])
+            #expect(await memory.count(day: Self.first) == 42)
+            #expect(await script.turns == [Self.turn])
+        }
+
+        @Test func `a failed call settles with the failure's tokens`() async throws {
+            let memory = Self.memory()
+            let script = Language.Model.Script([.failure(.init(.rejected("busy"), tokens: 7))])
+            let model = script.model.metered(by: memory.meter) { _ in 100 }
+            await #expect(throws: Language.Model.Error(.rejected("busy"), tokens: 7)) {
+                try await model(Self.turn)
+            }
+            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 7)])
+        }
+
+        @Test func `a call whose tokens are unknown settles with the bound`() async throws {
+            let memory = Self.memory()
+            let script = Language.Model.Script([
+                .success(.init(text: "Hi.")), .failure(.init(.unreachable)),
+            ])
+            let model = script.model.metered(by: memory.meter) { _ in 100 }
+            _ = try await model(Self.turn)
+            await #expect(throws: Language.Model.Error(.unreachable)) { try await model(Self.turn) }
+            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            #expect(
+                await memory.events == [
+                    .reserved(reservation), .settled(reservation, used: 100),
+                    .reserved(reservation), .settled(reservation, used: 100),
+                ]
+            )
+            #expect(await memory.count(day: Self.first) == 200)
+        }
+
+        @Test func `a refused reservation makes no call`() async throws {
+            let memory = Self.memory(day: 150)
+            let script = Language.Model.Script(replies: [
+                .init(text: "Hi.", tokens: 100), .init(text: "Again."),
+            ])
+            let model = script.model.metered(by: memory.meter) { _ in 100 }
+            _ = try await model(Self.turn)
+            await #expect(throws: Language.Model.Error(.refused(.day))) { try await model(Self.turn) }
+            #expect(await script.turns.count == 1)
+            #expect(await memory.events.last == .refused(100, .day))
+        }
+
+        @Test func `the day and the month come from the instant`() async throws {
+            let now = Now(Self.morning)
+            let memory = Self.memory(day: 100, month: 250, at: now)
+            let model = Language.Model.Script(replies: Array(repeating: .init(text: "Hi."), count: 5))
+                .model
+                .metered(by: memory.meter) { _ in 100 }
+            _ = try await model(Self.turn)
+            now.set(Self.night)
+            await #expect(throws: Language.Model.Error(.refused(.day))) { try await model(Self.turn) }
+            now.set(Self.tomorrow)
+            _ = try await model(Self.turn)
+            #expect(await memory.count(day: Self.first) == 100)
+            #expect(await memory.count(day: Self.second) == 100)
+            #expect(await memory.count(month: Self.second) == 200)
+            let third = try! Gregorian.Date(year: 2026, month: .december, day: 3)
+            now.set(Self.tomorrow + 86_400)
+            await #expect(throws: Language.Model.Error(.refused(.month))) { try await model(Self.turn) }
+            #expect(await memory.count(day: third) == 0)
+            now.set(Self.january)
+            _ = try await model(Self.turn)
+        }
+
+        @Test func `the day follows the zone rule`() async throws {
+            // 23:30 UTC is 00:30 the next day at UTC+1.
+            let memory = Self.memory(at: Now(Self.night), rule: .init { _ in .seconds(3600) })
+            let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
+                .metered(by: memory.meter) { _ in 10 }
+            _ = try await model(Self.turn)
+            #expect(await memory.count(day: Self.second) == 1)
+            #expect(await memory.count(day: Self.first) == 0)
+        }
     }
-
-    /// 2026-12-01T10:00:00Z, 2026-12-01T23:30:00Z, 2026-12-02T08:00:00Z and 2027-01-01T09:00:00Z.
-    static let morning: Int64 = 1_796_119_200
-    static let night: Int64 = 1_796_167_800
-    static let tomorrow: Int64 = 1_796_198_400
-    static let january: Int64 = 1_798_794_000
-
-    static let first = try! Gregorian.Date(year: 2026, month: .december, day: 1)
-    static let second = try! Gregorian.Date(year: 2026, month: .december, day: 2)
-
-    static let turn = Language.Model.Turn(entries: [.person("Hello.")])
-
-    static func memory(
-      day: Language.Model.Tokens = 1000,
-      month: Language.Model.Tokens = 10_000,
-      at now: Now = Now(morning),
-      rule: Time.Zone.Rule = .init { _ in .utc }
-    ) -> Language.Model.Meter.Memory {
-      .init(allowance: .init(day: day, month: month), rule: rule, now: { now() })
-    }
-
-    @Test func `a call reserves its bound before and settles with the reply's tokens after`()
-      async throws
-    {
-      let memory = Self.memory()
-      let script = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 42)])
-      let model = script.model.metered(by: memory.meter) { _ in 100 }
-      let reply = try await model(Self.turn)
-      #expect(reply.tokens == 42)
-      let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
-      #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 42)])
-      #expect(await memory.count(day: Self.first) == 42)
-      #expect(await script.turns == [Self.turn])
-    }
-
-    @Test func `a failed call settles with the failure's tokens`() async throws {
-      let memory = Self.memory()
-      let script = Language.Model.Script([.failure(.init(.rejected("busy"), tokens: 7))])
-      let model = script.model.metered(by: memory.meter) { _ in 100 }
-      await #expect(throws: Language.Model.Error(.rejected("busy"), tokens: 7)) {
-        try await model(Self.turn)
-      }
-      let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
-      #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 7)])
-    }
-
-    @Test func `a call whose tokens are unknown settles with the bound`() async throws {
-      let memory = Self.memory()
-      let script = Language.Model.Script([
-        .success(.init(text: "Hi.")), .failure(.init(.unreachable)),
-      ])
-      let model = script.model.metered(by: memory.meter) { _ in 100 }
-      _ = try await model(Self.turn)
-      await #expect(throws: Language.Model.Error(.unreachable)) { try await model(Self.turn) }
-      let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
-      #expect(
-        await memory.events == [
-          .reserved(reservation), .settled(reservation, used: 100),
-          .reserved(reservation), .settled(reservation, used: 100),
-        ]
-      )
-      #expect(await memory.count(day: Self.first) == 200)
-    }
-
-    @Test func `a refused reservation makes no call`() async throws {
-      let memory = Self.memory(day: 150)
-      let script = Language.Model.Script(replies: [
-        .init(text: "Hi.", tokens: 100), .init(text: "Again."),
-      ])
-      let model = script.model.metered(by: memory.meter) { _ in 100 }
-      _ = try await model(Self.turn)
-      await #expect(throws: Language.Model.Error(.refused(.day))) { try await model(Self.turn) }
-      #expect(await script.turns.count == 1)
-      #expect(await memory.events.last == .refused(100, .day))
-    }
-
-    @Test func `the day and the month come from the instant`() async throws {
-      let now = Now(Self.morning)
-      let memory = Self.memory(day: 100, month: 250, at: now)
-      let model = Language.Model.Script(replies: Array(repeating: .init(text: "Hi."), count: 5))
-        .model
-        .metered(by: memory.meter) { _ in 100 }
-      _ = try await model(Self.turn)
-      now.set(Self.night)
-      await #expect(throws: Language.Model.Error(.refused(.day))) { try await model(Self.turn) }
-      now.set(Self.tomorrow)
-      _ = try await model(Self.turn)
-      #expect(await memory.count(day: Self.first) == 100)
-      #expect(await memory.count(day: Self.second) == 100)
-      #expect(await memory.count(month: Self.second) == 200)
-      let third = try! Gregorian.Date(year: 2026, month: .december, day: 3)
-      now.set(Self.tomorrow + 86_400)
-      await #expect(throws: Language.Model.Error(.refused(.month))) { try await model(Self.turn) }
-      #expect(await memory.count(day: third) == 0)
-      now.set(Self.january)
-      _ = try await model(Self.turn)
-    }
-
-    @Test func `the day follows the zone rule`() async throws {
-      // 23:30 UTC is 00:30 the next day at UTC+1.
-      let memory = Self.memory(at: Now(Self.night), rule: .init { _ in .seconds(3600) })
-      let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
-        .metered(by: memory.meter) { _ in 10 }
-      _ = try await model(Self.turn)
-      #expect(await memory.count(day: Self.second) == 1)
-      #expect(await memory.count(day: Self.first) == 0)
-    }
-  }
 }
