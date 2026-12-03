@@ -48,7 +48,7 @@ let package = Package(
     .target(
       name: "Language Model",
       dependencies: [
-        .product(name: "Interface Macro", package: "interface"),
+        .product(name: "Interface", package: "interface"),
         .product(name: "Cardinal", package: "cardinal"),
         .product(name: "Time", package: "time"),
         .product(name: "Calendar Gregorian", package: "calendar-gregorian"),

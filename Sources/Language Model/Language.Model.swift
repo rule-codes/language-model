@@ -1,4 +1,4 @@
-public import Interface_Macro
+public import Interface
 
 extension Language {
   /// What a program needs from a language model, independent of any vendor: complete a turn, get a reply.

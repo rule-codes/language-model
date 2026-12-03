@@ -1,4 +1,4 @@
-public import Interface_Macro
+public import Interface
 
 extension Language.Model {
   /// The contract of a token meter: reserve an upper bound before a call, settle with what was used after.
