@@ -79,7 +79,7 @@ let package = Package(
         .target(
             name: "Language Model Test Support",
             dependencies: [
-                .target(name: "Language Model"),
+                .target(name: "Language Model")
             ],
             path: "Tests/Support"
         ),
