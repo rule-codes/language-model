@@ -199,20 +199,33 @@
         @Test func `a metered model reserves the bound and settles with the answer's usage`()
             async throws
         {
-            let memory = Language.Model.Meter.Memory(
-                allowance: .init(day: 100_000, month: 1_000_000),
-                now: { Time.Instant(secondsSinceUnixEpoch: 1_796_119_200) }
+            let ledger = Ledger()
+            let meter = Language.Model.Meter(
+                reserve: { input throws(Language.Model.Meter.Error) in
+                    await ledger.reserve(input.tokens)
+                    return try Language.Model.Reservation(
+                        tokens: input.tokens,
+                        at: Time.Instant(secondsSinceUnixEpoch: 1_796_119_200),
+                        in: .init { _ in .utc }
+                    )
+                },
+                settle: { input in await ledger.settle(input.used) }
             )
             let model = Self.completions.model(over: Self.client(body: Self.completion.bytes))
-                .metered(by: memory.meter, bound: Self.completions.bound)
+                .metered(by: meter, bound: Self.completions.bound)
             _ = try await model(Self.turn)
-            let events = await memory.events
-            guard case .reserved(let reservation) = events.first else {
-                Issue.record("The meter was not asked to reserve first.")
-                return
-            }
-            #expect(reservation.tokens == Self.completions.bound(Self.turn))
-            #expect(events == [.reserved(reservation), .settled(reservation, used: 42)])
+            #expect(await ledger.reserved == [Self.completions.bound(Self.turn)])
+            #expect(await ledger.used == [42])
+        }
+
+        /// What a meter was asked to reserve and to settle, in order.
+        actor Ledger {
+            var reserved: [Language.Model.Tokens] = []
+            var used: [Language.Model.Tokens] = []
+
+            func reserve(_ tokens: Language.Model.Tokens) { reserved.append(tokens) }
+
+            func settle(_ tokens: Language.Model.Tokens) { used.append(tokens) }
         }
     }
 #endif
