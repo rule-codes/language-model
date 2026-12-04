@@ -16,8 +16,8 @@ extension Language.Model.Meter {
         /// What the meter was asked, in order.
         public private(set) var events: [Language.Model.Meter.Memory.Event] = []
 
-        var days: [Gregorian.Date: Language.Model.Tokens] = [:]
-        var months: [Gregorian.Date: Language.Model.Tokens] = [:]
+        var days: [Calendar.Gregorian.Date: Language.Model.Tokens] = [:]
+        var months: [Calendar.Gregorian.Date: Language.Model.Tokens] = [:]
 
         public init(
             allowance: Language.Model.Meter.Allowance,
@@ -50,10 +50,10 @@ extension Language.Model.Meter.Memory {
     }
 
     /// The tokens counted on `day`: reserved and not settled, and used.
-    public func count(day: Gregorian.Date) -> Language.Model.Tokens { days[day] ?? .zero }
+    public func count(day: Calendar.Gregorian.Date) -> Language.Model.Tokens { days[day] ?? .zero }
 
     /// The tokens counted in the month of `day`.
-    public func count(month day: Gregorian.Date) -> Language.Model.Tokens {
+    public func count(month day: Calendar.Gregorian.Date) -> Language.Model.Tokens {
         months[day.firstOfMonth] ?? .zero
     }
 

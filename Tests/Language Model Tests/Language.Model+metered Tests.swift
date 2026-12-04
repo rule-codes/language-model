@@ -22,8 +22,8 @@ extension Language.Model {
         static let tomorrow: Int64 = 1_796_198_400
         static let january: Int64 = 1_798_794_000
 
-        static let first = try! Gregorian.Date(year: 2026, month: .december, day: 1)
-        static let second = try! Gregorian.Date(year: 2026, month: .december, day: 2)
+        static let first = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 1)
+        static let second = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 2)
 
         static let turn = Language.Model.Turn(entries: [.person("Hello.")])
 
@@ -105,7 +105,7 @@ extension Language.Model {
             #expect(await memory.count(day: Self.first) == 100)
             #expect(await memory.count(day: Self.second) == 100)
             #expect(await memory.count(month: Self.second) == 200)
-            let third = try! Gregorian.Date(year: 2026, month: .december, day: 3)
+            let third = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 3)
             now.set(Self.tomorrow + 86_400)
             await #expect(throws: Language.Model.Error(.refused(.month))) { try await model(Self.turn) }
             #expect(await memory.count(day: third) == 0)

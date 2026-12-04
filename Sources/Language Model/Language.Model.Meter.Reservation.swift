@@ -8,9 +8,9 @@ extension Language.Model.Meter {
         public var tokens: Language.Model.Tokens
 
         /// The day the tokens are held on; the month is the month of this day.
-        public var day: Gregorian.Date
+        public var day: Calendar.Gregorian.Date
 
-        public init(tokens: Language.Model.Tokens, day: Gregorian.Date) {
+        public init(tokens: Language.Model.Tokens, day: Calendar.Gregorian.Date) {
             self.tokens = tokens
             self.day = day
         }
@@ -19,7 +19,7 @@ extension Language.Model.Meter {
 
 extension Language.Model.Meter.Reservation {
     /// The first day of the reservation's month, which names the month.
-    public var month: Gregorian.Date { day.firstOfMonth }
+    public var month: Calendar.Gregorian.Date { day.firstOfMonth }
 
     /// A reservation of `tokens` on the calendar day that holds `instant` under `rule`.
     ///
@@ -29,8 +29,8 @@ extension Language.Model.Meter.Reservation {
         at instant: Time.Instant,
         in rule: Time.Zone.Rule
     ) throws(Language.Model.Meter.Refusal) {
-        do throws(Gregorian.Conversion.Error) {
-            self.init(tokens: tokens, day: try Gregorian.Date.today(in: rule, at: instant))
+        do throws(Calendar.Gregorian.Conversion.Error) {
+            self.init(tokens: tokens, day: try Calendar.Gregorian.Date.today(in: rule, at: instant))
         } catch {
             throw .calendar
         }

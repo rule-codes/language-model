@@ -31,7 +31,7 @@ let package = Package(
     .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     .package(url: "https://github.com/rule-codes/time", branch: "main"),
     .package(
-      url: "https://github.com/rule-codes/calendar-gregorian", branch: "main"),
+      url: "https://github.com/rule-codes/calendar", branch: "main", traits: ["Gregorian"]),
     .package(url: "https://github.com/rule-codes/byte", branch: "main"),
     .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
     .package(url: "https://github.com/rule-codes/http-client", branch: "main"),
@@ -51,7 +51,7 @@ let package = Package(
         .product(name: "Interface", package: "interface"),
         .product(name: "Cardinal", package: "cardinal"),
         .product(name: "Time", package: "time"),
-        .product(name: "Calendar Gregorian", package: "calendar-gregorian"),
+        .product(name: "Calendar Gregorian", package: "calendar"),
       ]
     ),
     .target(
@@ -76,7 +76,7 @@ let package = Package(
         .target(name: "Language Model"),
         .product(name: "Cardinal", package: "cardinal"),
         .product(name: "Time", package: "time"),
-        .product(name: "Calendar Gregorian", package: "calendar-gregorian"),
+        .product(name: "Calendar Gregorian", package: "calendar"),
       ],
       path: "Tests/Support"
     ),
@@ -87,7 +87,7 @@ let package = Package(
         .target(name: "Language Model Test Support"),
         .product(name: "Cardinal", package: "cardinal"),
         .product(name: "Time", package: "time"),
-        .product(name: "Calendar Gregorian", package: "calendar-gregorian"),
+        .product(name: "Calendar Gregorian", package: "calendar"),
       ]
     ),
     .testTarget(
