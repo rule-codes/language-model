@@ -1,4 +1,4 @@
-extension Language.Model.Tool {
+extension Language.Model {
     /// One parameter of a tool.
     public struct Parameter: Sendable, Hashable {
         public var name: String

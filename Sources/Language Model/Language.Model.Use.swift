@@ -1,4 +1,4 @@
-extension Language.Model.Tool {
+extension Language.Model {
     /// One use of a tool that the model asks for.
     public struct Use: Sendable, Hashable {
         /// The use's id; the result of the use repeats it.

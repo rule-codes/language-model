@@ -1,6 +1,6 @@
 extension Language.Model.Meter {
     /// Why a meter refused a reservation.
-    public enum Refusal: Swift.Error, Sendable, Hashable {
+    public enum Error: Swift.Error, Sendable, Hashable {
         /// The day's allowance would be passed.
         case day
 

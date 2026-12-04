@@ -4,12 +4,12 @@ extension Language.Model {
     /// A model that answers from a script, for tests: the n-th call gets the n-th answer, and every turn it
     /// was called with is kept, in order. A call past the end of the script fails with `.malformed`.
     public actor Script {
-        let answers: [Result<Language.Model.Reply, Language.Model.Error>]
+        let answers: [Swift.Result<Language.Model.Reply, Language.Model.Error>]
 
         /// The turns the model was called with, in order.
         public private(set) var turns: [Language.Model.Turn] = []
 
-        public init(_ answers: [Result<Language.Model.Reply, Language.Model.Error>]) {
+        public init(_ answers: [Swift.Result<Language.Model.Reply, Language.Model.Error>]) {
             self.answers = answers
         }
 
@@ -21,7 +21,7 @@ extension Language.Model {
 
 extension Language.Model.Script {
     /// The model contract over this script.
-    public nonisolated var model: Language.Model {
+    nonisolated public var model: Language.Model {
         Language.Model { input throws(Language.Model.Error) in try await self.answer(input.turn) }
     }
 

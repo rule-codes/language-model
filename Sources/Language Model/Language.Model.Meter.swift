@@ -11,11 +11,11 @@ extension Language.Model {
             /// Reserves `tokens` on the meter's current day and month, or refuses when that would pass the allowance.
             func reserve(
                 _ tokens: Language.Model.Tokens
-            ) async throws(Language.Model.Meter.Refusal) -> Language.Model.Meter.Reservation
+            ) async throws(Language.Model.Meter.Error) -> Language.Model.Reservation
 
             /// Settles `reservation` with the tokens the call used, which may be more or fewer than it reserved.
             func settle(
-                _ reservation: Language.Model.Meter.Reservation,
+                _ reservation: Language.Model.Reservation,
                 used: Language.Model.Tokens
             )
                 async

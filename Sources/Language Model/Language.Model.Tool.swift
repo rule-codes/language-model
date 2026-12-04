@@ -8,9 +8,9 @@ extension Language.Model {
         public var description: String
 
         /// The parameters, in order. Each argument is text.
-        public var parameters: [Language.Model.Tool.Parameter]
+        public var parameters: [Language.Model.Parameter]
 
-        public init(name: String, description: String, parameters: [Language.Model.Tool.Parameter] = []) {
+        public init(name: String, description: String, parameters: [Language.Model.Parameter] = []) {
             self.name = name
             self.description = description
             self.parameters = parameters

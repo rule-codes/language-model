@@ -111,7 +111,7 @@
             expected.stream = true
             expected.streamOptions = .init(includeUsage: true)
             #expect(request.content.map { Array($0.bitPatterns) } == expected.bytes)
-            #expect(Self.completions.request(Self.turn, stream: true) == expected)
+            #expect(Self.completions.request(streaming: Self.turn) == expected)
             #expect(request.headers[.accept].map(\.rawValue) == ["text/event-stream"])
         }
 

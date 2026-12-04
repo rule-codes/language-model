@@ -1,4 +1,4 @@
-extension Language.Model.Tool {
+extension Language.Model {
     /// The result of one tool use, as text for the model to read.
     public struct Result: Sendable, Hashable {
         /// The id of the use this is the result of.

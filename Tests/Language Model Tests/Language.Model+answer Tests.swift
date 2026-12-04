@@ -17,7 +17,7 @@ extension Language.Model {
             tools: [tool]
         )
 
-        static func use(_ id: String) -> Language.Model.Tool.Use {
+        static func use(_ id: String) -> Language.Model.Use {
             .init(id: id, name: "lookup", arguments: #"{"word":"\#(id)"}"#)
         }
 
@@ -25,7 +25,7 @@ extension Language.Model {
             var steps: [Language.Model.Step] = []
             var performed: [String] = []
             func record(_ step: Language.Model.Step) { steps.append(step) }
-            func perform(_ use: Language.Model.Tool.Use) -> String {
+            func perform(_ use: Language.Model.Use) -> String {
                 performed.append(use.id)
                 return "result of " + use.id
             }

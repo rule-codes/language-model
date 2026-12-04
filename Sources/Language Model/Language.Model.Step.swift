@@ -7,7 +7,7 @@ extension Language.Model {
         case calling(round: Cardinal, tools: Bool)
 
         /// The loop runs these tool uses, in order.
-        case using([Language.Model.Tool.Use])
+        case using([Language.Model.Use])
 
         /// The model's reply is the answer, and the loop returns it.
         case answering

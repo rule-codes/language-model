@@ -40,5 +40,5 @@ extension Language.Model.Tokens {
 }
 
 extension Language.Model.Tokens: CustomStringConvertible {
-    public var description: String { count.rawValue.description }
+    public var description: String { count.description }
 }

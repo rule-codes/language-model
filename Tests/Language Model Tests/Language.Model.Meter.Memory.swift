@@ -9,7 +9,7 @@ extension Language.Model.Meter {
     /// when the day's or the month's count, with the new tokens, would pass the allowance. Settling replaces
     /// the reserved tokens with the used ones, on the reservation's own day and month.
     public actor Memory {
-        public let allowance: Language.Model.Meter.Allowance
+        public let allowance: Language.Model.Allowance
         let rule: Time.Zone.Rule
         let now: @Sendable () -> Time.Instant
 
@@ -20,7 +20,7 @@ extension Language.Model.Meter {
         var months: [Calendar.Gregorian.Date: Language.Model.Tokens] = [:]
 
         public init(
-            allowance: Language.Model.Meter.Allowance,
+            allowance: Language.Model.Allowance,
             rule: Time.Zone.Rule = .init { _ in .utc },
             now: @escaping @Sendable () -> Time.Instant
         ) {
@@ -33,17 +33,17 @@ extension Language.Model.Meter {
 
 extension Language.Model.Meter.Memory {
     public enum Event: Sendable, Hashable {
-        case reserved(Language.Model.Meter.Reservation)
-        case refused(Language.Model.Tokens, Language.Model.Meter.Refusal)
-        case settled(Language.Model.Meter.Reservation, used: Language.Model.Tokens)
+        case reserved(Language.Model.Reservation)
+        case refused(Language.Model.Tokens, Language.Model.Meter.Error)
+        case settled(Language.Model.Reservation, used: Language.Model.Tokens)
     }
 }
 
 extension Language.Model.Meter.Memory {
     /// The meter contract over this memory.
-    public nonisolated var meter: Language.Model.Meter {
+    nonisolated public var meter: Language.Model.Meter {
         Language.Model.Meter(
-            reserve: { input throws(Language.Model.Meter.Refusal) in try await self.reserve(input.tokens)
+            reserve: { input throws(Language.Model.Meter.Error) in try await self.reserve(input.tokens)
             },
             settle: { input in await self.settle(input.reservation, used: input.used) }
         )
@@ -59,9 +59,9 @@ extension Language.Model.Meter.Memory {
 
     func reserve(
         _ tokens: Language.Model.Tokens
-    ) throws(Language.Model.Meter.Refusal) -> Language.Model.Meter.Reservation {
-        let reservation: Language.Model.Meter.Reservation
-        do throws(Language.Model.Meter.Refusal) {
+    ) throws(Language.Model.Meter.Error) -> Language.Model.Reservation {
+        let reservation: Language.Model.Reservation
+        do throws(Language.Model.Meter.Error) {
             reservation = try .init(tokens: tokens, at: now(), in: rule)
         } catch {
             events.append(.refused(tokens, error))
@@ -81,7 +81,7 @@ extension Language.Model.Meter.Memory {
         return reservation
     }
 
-    func settle(_ reservation: Language.Model.Meter.Reservation, used: Language.Model.Tokens) {
+    func settle(_ reservation: Language.Model.Reservation, used: Language.Model.Tokens) {
         days[reservation.day] = count(day: reservation.day).less(reservation.tokens) + used
         months[reservation.month] = count(month: reservation.day).less(reservation.tokens) + used
         events.append(.settled(reservation, used: used))

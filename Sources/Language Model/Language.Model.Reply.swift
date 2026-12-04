@@ -5,14 +5,14 @@ extension Language.Model {
         public var text: String
 
         /// The tool uses the model asks for, in order.
-        public var uses: [Language.Model.Tool.Use]
+        public var uses: [Language.Model.Use]
 
         /// The tokens the call used, when the model reports them.
         public var tokens: Language.Model.Tokens?
 
         public init(
             text: String,
-            uses: [Language.Model.Tool.Use] = [],
+            uses: [Language.Model.Use] = [],
             tokens: Language.Model.Tokens? = nil
         ) {
             self.text = text

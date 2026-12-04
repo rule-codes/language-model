@@ -1,4 +1,4 @@
-extension Language.Model.Meter {
+extension Language.Model {
     /// The tokens that may be used in one calendar day and in one calendar month.
     public struct Allowance: Sendable, Hashable {
         public var day: Language.Model.Tokens

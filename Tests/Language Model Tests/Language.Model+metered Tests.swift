@@ -22,8 +22,12 @@ extension Language.Model {
         static let tomorrow: Int64 = 1_796_198_400
         static let january: Int64 = 1_798_794_000
 
-        static let first = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 1)
-        static let second = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 2)
+        static var first: Calendar.Gregorian.Date {
+            get throws { try .init(year: 2026, month: .december, day: 1) }
+        }
+        static var second: Calendar.Gregorian.Date {
+            get throws { try .init(year: 2026, month: .december, day: 2) }
+        }
 
         static let turn = Language.Model.Turn(entries: [.person("Hello.")])
 
@@ -44,9 +48,9 @@ extension Language.Model {
             let model = script.model.metered(by: memory.meter) { _ in 100 }
             let reply = try await model(Self.turn)
             #expect(reply.tokens == 42)
-            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            let reservation = try Language.Model.Reservation(tokens: 100, day: Self.first)
             #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 42)])
-            #expect(await memory.count(day: Self.first) == 42)
+            #expect(try await memory.count(day: Self.first) == 42)
             #expect(await script.turns == [Self.turn])
         }
 
@@ -57,7 +61,7 @@ extension Language.Model {
             await #expect(throws: Language.Model.Error(.rejected("busy"), tokens: 7)) {
                 try await model(Self.turn)
             }
-            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            let reservation = try Language.Model.Reservation(tokens: 100, day: Self.first)
             #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 7)])
         }
 
@@ -69,14 +73,14 @@ extension Language.Model {
             let model = script.model.metered(by: memory.meter) { _ in 100 }
             _ = try await model(Self.turn)
             await #expect(throws: Language.Model.Error(.unreachable)) { try await model(Self.turn) }
-            let reservation = Language.Model.Meter.Reservation(tokens: 100, day: Self.first)
+            let reservation = try Language.Model.Reservation(tokens: 100, day: Self.first)
             #expect(
                 await memory.events == [
                     .reserved(reservation), .settled(reservation, used: 100),
                     .reserved(reservation), .settled(reservation, used: 100),
                 ]
             )
-            #expect(await memory.count(day: Self.first) == 200)
+            #expect(try await memory.count(day: Self.first) == 200)
         }
 
         @Test func `a refused reservation makes no call`() async throws {
@@ -102,10 +106,10 @@ extension Language.Model {
             await #expect(throws: Language.Model.Error(.refused(.day))) { try await model(Self.turn) }
             now.set(Self.tomorrow)
             _ = try await model(Self.turn)
-            #expect(await memory.count(day: Self.first) == 100)
-            #expect(await memory.count(day: Self.second) == 100)
-            #expect(await memory.count(month: Self.second) == 200)
-            let third = try! Calendar.Gregorian.Date(year: 2026, month: .december, day: 3)
+            #expect(try await memory.count(day: Self.first) == 100)
+            #expect(try await memory.count(day: Self.second) == 100)
+            #expect(try await memory.count(month: Self.second) == 200)
+            let third = try Calendar.Gregorian.Date(year: 2026, month: .december, day: 3)
             now.set(Self.tomorrow + 86_400)
             await #expect(throws: Language.Model.Error(.refused(.month))) { try await model(Self.turn) }
             #expect(await memory.count(day: third) == 0)
@@ -119,8 +123,8 @@ extension Language.Model {
             let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
                 .metered(by: memory.meter) { _ in 10 }
             _ = try await model(Self.turn)
-            #expect(await memory.count(day: Self.second) == 1)
-            #expect(await memory.count(day: Self.first) == 0)
+            #expect(try await memory.count(day: Self.second) == 1)
+            #expect(try await memory.count(day: Self.first) == 0)
         }
     }
 }
