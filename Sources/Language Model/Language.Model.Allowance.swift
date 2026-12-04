@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// The tokens that may be used in one calendar day and in one calendar month.
     public struct Allowance: Sendable, Hashable {

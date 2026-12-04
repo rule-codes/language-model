@@ -1,4 +1,5 @@
 #if OpenAIChatCompletions
+    import Language
     import Byte
     import HTTP
     import HTTP_Client

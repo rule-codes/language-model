@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// Why a call to the model gave no reply.
     public enum Cause: Sendable, Hashable {

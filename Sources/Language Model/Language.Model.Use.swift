@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// One use of a tool that the model asks for.
     public struct Use: Sendable, Hashable {

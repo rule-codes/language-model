@@ -1,3 +1,4 @@
+public import Language
 public import Interface
 
 extension Language.Model {

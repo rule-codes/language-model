@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// What the model replies to a turn.
     public struct Reply: Sendable, Hashable {

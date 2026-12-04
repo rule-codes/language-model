@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// One call to the model: the instructions, the conversation so far, and the tools the model may use.
     public struct Turn: Sendable, Hashable {

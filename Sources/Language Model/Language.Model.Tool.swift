@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// A tool the model may ask to use: a name, what it does, and the parameters it takes.
     public struct Tool: Sendable, Hashable {

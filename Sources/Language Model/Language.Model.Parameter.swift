@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// One parameter of a tool.
     public struct Parameter: Sendable, Hashable {

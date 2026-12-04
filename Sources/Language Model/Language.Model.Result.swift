@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// The result of one tool use, as text for the model to read.
     public struct Result: Sendable, Hashable {

@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model {
     /// One entry of a conversation.
     public enum Entry: Sendable, Hashable {

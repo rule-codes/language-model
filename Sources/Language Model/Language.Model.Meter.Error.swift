@@ -1,3 +1,5 @@
+public import Language
+
 extension Language.Model.Meter {
     /// Why a meter refused a reservation.
     public enum Error: Swift.Error, Sendable, Hashable {
