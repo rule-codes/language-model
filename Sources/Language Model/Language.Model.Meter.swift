@@ -1,5 +1,5 @@
-public import Language
 public import Interface
+public import Language
 
 extension Language.Model {
     /// The contract of a token meter: reserve an upper bound before a call, settle with what was used after.

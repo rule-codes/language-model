@@ -1,5 +1,5 @@
-public import Language
 public import Cardinal
+public import Language
 
 extension Language.Model {
     /// A count of tokens.

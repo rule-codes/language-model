@@ -63,7 +63,6 @@ let package = Package(
         .target(
             name: "Language Model OpenAI Chat Completions",
             dependencies: [
-                .product(name: "Language", package: "language"),
                 .target(name: "Language Model"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Byte", package: "byte"),
@@ -80,15 +79,13 @@ let package = Package(
         .target(
             name: "Language Model Test Support",
             dependencies: [
-                .product(name: "Language", package: "language"),
-                .target(name: "Language Model")
+                .target(name: "Language Model"),
             ],
             path: "Tests/Support"
         ),
         .testTarget(
             name: "Language Model Tests",
             dependencies: [
-                .product(name: "Language", package: "language"),
                 .target(name: "Language Model"),
                 .target(name: "Language Model Test Support"),
                 .product(name: "Cardinal", package: "cardinal"),
@@ -99,7 +96,6 @@ let package = Package(
         .testTarget(
             name: "Language Model OpenAI Chat Completions Tests",
             dependencies: [
-                .product(name: "Language", package: "language"),
                 .target(name: "Language Model"),
                 .target(name: "Language Model OpenAI Chat Completions"),
                 .target(name: "Language Model Test Support"),

@@ -1,5 +1,5 @@
-public import Language
 public import Cardinal
+public import Language
 
 extension Language.Model {
     /// A step of `answer(_:rounds:uses:observe:perform:)`, as the observer is told of it.
