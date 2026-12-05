@@ -131,7 +131,7 @@
             #expect(request.headers[.authorization].map(\.rawValue) == ["Bearer sk-test"])
             #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
             #expect(
-                request.content.map { Array($0.bitPatterns) } == Self.completions.request(Self.turn).bytes
+                request.content.map { Array($0.lazy.map(\.bitPattern)) } == Self.completions.request(Self.turn).bytes
             )
         }
 

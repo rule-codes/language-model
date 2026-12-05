@@ -179,7 +179,7 @@
         public func reply(
             _ response: IETF.RFC.`9110`.Message.Response<[Byte]>
         ) throws(Language.Model.Error) -> Language.Model.Reply {
-            let body = Array((response.content ?? []).bitPatterns)
+            let body = Array((response.content ?? []).lazy.map(\.bitPattern))
             guard response.status == .ok else { throw Self.rejection(response.status, body: body) }
             let completion: OpenAI.Chat.Completions.Completion
             do throws(OpenAI.Chat.Completions.Decode.Error) {
@@ -239,7 +239,7 @@
                     var body: [UInt8] = []
                     if let content = response.content {
                         do throws(HTTP.Client.Error) {
-                            for try await chunk in content { body.append(contentsOf: chunk.bitPatterns) }
+                            for try await chunk in content { body.append(contentsOf: chunk.lazy.map(\.bitPattern)) }
                         } catch {}
                     }
                     throw Self.rejection(response.status, body: body)
@@ -260,7 +260,7 @@
             if let body {
                 do throws(HTTP.Client.Error) {
                     reading: for try await chunk in body {
-                        for event in parser.parse(chunk.bitPatterns) {
+                        for event in parser.parse(chunk.lazy.map(\.bitPattern)) {
                             guard let data = event.data else { continue }
                             let decoded: OpenAI.Chat.Completions.Stream.Event
                             do throws(OpenAI.Chat.Completions.Decode.Error) {

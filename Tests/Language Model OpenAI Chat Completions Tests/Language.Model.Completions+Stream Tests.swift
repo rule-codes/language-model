@@ -110,7 +110,7 @@
             var expected = Self.completions.request(Self.turn)
             expected.stream = true
             expected.streamOptions = .init(includeUsage: true)
-            #expect(request.content.map { Array($0.bitPatterns) } == expected.bytes)
+            #expect(request.content.map { Array($0.lazy.map(\.bitPattern)) } == expected.bytes)
             #expect(Self.completions.request(streaming: Self.turn) == expected)
             #expect(request.headers[.accept].map(\.rawValue) == ["text/event-stream"])
         }
