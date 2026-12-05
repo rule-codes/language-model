@@ -6,8 +6,8 @@
     import Language_Model_OpenAI_Chat_Completions
     import Language_Model_Test_Support
     import OpenAI_Chat_Completions
-    import RFC_8259
-    import RFC_9110
+    import IETF_RFC_8259
+    import IETF_RFC_9110
     import Testing
     import Time
 

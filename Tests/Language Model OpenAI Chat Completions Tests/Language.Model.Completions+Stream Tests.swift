@@ -6,7 +6,7 @@
     import Language_Model_OpenAI_Chat_Completions
     import OpenAI_Chat_Completions
     import Ordinal
-    import RFC_9110
+    import IETF_RFC_9110
     import Testing
 
     extension Language.Model.Completions.Unit {

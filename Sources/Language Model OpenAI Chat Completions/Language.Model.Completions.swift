@@ -4,11 +4,11 @@
     public import HTTP_Client
     public import Language_Model
     public import OpenAI_Chat_Completions
-    internal import RFC_3986
-    internal import RFC_8259
-    public import RFC_9110
+    internal import IETF_RFC_3986
+    internal import IETF_RFC_8259
+    public import IETF_RFC_9110
     internal import WHATWG_HTML_Server_Sent_Events
-    internal import WHATWG_HTML_Shared
+    internal import WHATWG_HTML
 
     extension Language.Model {
         /// A model served in the Chat Completions wire format (`OpenAI.Chat.Completions`): where it is, which
