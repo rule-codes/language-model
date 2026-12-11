@@ -23,7 +23,7 @@ let package = Package(
     traits: [
         .trait(
             name: "OpenAIChatCompletions",
-            description: "A model served in the Chat Completions wire format, over an HTTP client"
+            description: "A model served in the Chat Completions wire format, over the interface of openai"
         )
     ],
     dependencies: [
@@ -36,18 +36,8 @@ let package = Package(
             branch: "main",
             traits: ["Gregorian"]
         ),
-        .package(url: "https://github.com/rule-codes/byte", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
-        .package(url: "https://github.com/rule-codes/http-client", branch: "main"),
-        .package(url: "https://github.com/rule-codes/http-router", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-9110", branch: "main"),
+        .package(url: "https://github.com/rule-codes/openai", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-3986", branch: "main"),
-        .package(
-            url: "https://github.com/rule-codes/openai-com-chat-completions",
-            branch: "main"
-        ),
-        .package(url: "https://github.com/rule-codes/whatwg-html", branch: "main"),
     ],
     targets: [
         .target(
@@ -65,15 +55,8 @@ let package = Package(
             dependencies: [
                 .target(name: "Language Model"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "HTTP", package: "http-router"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
-                .product(name: "IETF RFC 3986", package: "ietf-rfc-3986"),
-                .product(name: "OpenAI Chat Completions", package: "openai-com-chat-completions"),
-                .product(name: "WHATWG HTML Server Sent Events", package: "whatwg-html"),
-                .product(name: "WHATWG HTML", package: "whatwg-html"),
+                .product(name: "OpenAI", package: "openai"),
             ]
         ),
         .target(
@@ -100,13 +83,7 @@ let package = Package(
                 .target(name: "Language Model OpenAI Chat Completions"),
                 .target(name: "Language Model Test Support"),
                 .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "HTTP Client", package: "http-client"),
-                .product(name: "HTTP", package: "http-router"),
-                .product(name: "IETF RFC 9110", package: "ietf-rfc-9110"),
-                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
-                .product(name: "OpenAI Chat Completions", package: "openai-com-chat-completions"),
-                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "OpenAI", package: "openai"),
                 .product(name: "Time", package: "time"),
             ]
         ),

@@ -1,23 +1,14 @@
 #if OpenAIChatCompletions
-    import Byte
-    import HTTP
-    import HTTP_Client
     import Language_Model
     import Language_Model_OpenAI_Chat_Completions
     import Language_Model_Test_Support
-    import OpenAI_Chat_Completions
-    import IETF_RFC_8259
-    import IETF_RFC_9110
+    import OpenAI
     import Testing
     import Time
 
     extension Language.Model.Completions {
         @Suite struct Unit {
-            static let completions = Language.Model.Completions(
-                model: "gpt-test",
-                key: "sk-test",
-                limit: 256
-            )
+            static let completions = Language.Model.Completions(model: "gpt-test", limit: 256)
 
             static let turn = Language.Model.Turn(
                 instructions: "Answer briefly.",
@@ -45,7 +36,6 @@
                 ]
             )
 
-            /// The request the API reference documents for `turn`.
             static let documented = #"""
                 {"model":"gpt-test","messages":[\#
                 {"role":"system","content":"Answer briefly."},\#
@@ -94,19 +84,26 @@
             )
 
             actor Sent {
-                var requests: [IETF.RFC.`9110`.Message.Request<[Byte]>] = []
-                func append(_ request: IETF.RFC.`9110`.Message.Request<[Byte]>) { requests.append(request) }
+                var requests: [OpenAI.Chat.Completions.Request] = []
+                func append(_ request: OpenAI.Chat.Completions.Request) { requests.append(request) }
             }
 
-            static func client(
-                status: IETF.RFC.`9110`.Status = .ok,
-                body: [UInt8],
+            static func api(
+                _ answer: Result<OpenAI.Chat.Completions.Completion, OpenAI.Failure>,
+                chunks: @escaping @Sendable () -> OpenAI.Chat.Completions.Chunks = { .init([]) },
                 sent: Sent = Sent()
-            ) -> HTTP.Client {
-                HTTP.Client.answered { request in
-                    await sent.append(request)
-                    return .init(status: status, content: [Byte](bitPatterns: body))
-                }
+            ) -> OpenAI.Chat.Completions {
+                OpenAI.Chat.Completions(
+                    stream: { input throws(OpenAI.Failure) in
+                        await sent.append(input.request)
+                        if case .failure(let failure) = answer { throw failure }
+                        return chunks()
+                    },
+                    create: { input throws(OpenAI.Failure) in
+                        await sent.append(input.request)
+                        return try answer.get()
+                    }
+                )
             }
         }
     }
@@ -121,18 +118,11 @@
             )
         }
 
-        @Test func `the request goes to the address with the key, as JSON`() async throws {
+        @Test func `the request is the turn's request`() async throws {
             let sent = Sent()
-            let model = Self.completions.model(over: Self.client(body: Self.completion.bytes, sent: sent))
+            let model = Self.completions.model(over: Self.api(.success(Self.completion), sent: sent))
             _ = try await model(Self.turn)
-            let request = try #require(await sent.requests.first)
-            #expect(request.method.rawValue == "POST")
-            #expect(request.target.reference == "https://api.openai.com/v1/chat/completions")
-            #expect(request.headers[.authorization].map(\.rawValue) == ["Bearer sk-test"])
-            #expect(request.headers[.contentType].map(\.rawValue) == ["application/json"])
-            #expect(
-                request.content.map { Array($0.lazy.map(\.bitPattern)) } == Self.completions.request(Self.turn).bytes
-            )
+            #expect(await sent.requests == [Self.completions.request(Self.turn)])
         }
 
         @Test func `a turn with no tools sends no tools`() {
@@ -142,7 +132,7 @@
         }
 
         @Test func `an answer with text, tool calls and usage reads back`() async throws {
-            let model = Self.completions.model(over: Self.client(body: Self.completion.bytes))
+            let model = Self.completions.model(over: Self.api(.success(Self.completion)))
             #expect(try await model(Self.turn) == Self.reply)
         }
 
@@ -150,30 +140,25 @@
             var completion = Self.completion
             completion.choices[0].message = .init(content: "A mountain lake.")
             completion.usage = nil
-            let model = Self.completions.model(over: Self.client(body: completion.bytes))
+            let model = Self.completions.model(over: Self.api(.success(completion)))
             #expect(try await model(Self.turn) == .init(text: "A mountain lake."))
         }
 
-        @Test func `an answer whose status is not 200 fails with the error's message`() async throws {
-            let error = OpenAI.Chat.Completions.Error(message: "Slow down.", type: "rate_limit_exceeded")
-            let model = Self.completions.model(over: Self.client(status: .init(429), body: error.bytes))
+        @Test func `a refusal fails with the status and the error's type and message`() async throws {
+            let error = OpenAI.Error(message: "Slow down.", type: "rate_limit_exceeded")
+            let model = Self.completions.model(over: Self.api(.failure(.refused(error, .init(429)))))
             await #expect(throws: Language.Model.Error(.rejected("429 rate_limit_exceeded: Slow down."))) {
                 try await model(Self.turn)
             }
-            let bare = Self.completions.model(
-                over: Self.client(status: .init(502), body: Array("<html>".utf8))
-            )
+            let bare = Self.completions.model(over: Self.api(.failure(.refused(nil, .init(502)))))
             await #expect(throws: Language.Model.Error(.rejected("502"))) { try await bare(Self.turn) }
-            // A status of the 2xx class other than 200 is a failure too.
-            let partial = Self.completions.model(
-                over: Self.client(status: .init(206), body: Self.completion.bytes)
-            )
-            await #expect(throws: Language.Model.Error(.rejected("206"))) { try await partial(Self.turn) }
         }
 
-        @Test func `a malformed body fails`() async throws {
-            for body in ["not json", #"{"id":"x"}"#, #"{"id":"x","created":1,"model":"m","choices":[]}"#] {
-                let model = Self.completions.model(over: Self.client(body: Array(body.utf8)))
+        @Test func `an answer that cannot be read, or has no choice, is malformed`() async throws {
+            var empty = Self.completion
+            empty.choices = []
+            for completions in [Self.api(.failure(.unreadable)), Self.api(.success(empty))] {
+                let model = Self.completions.model(over: completions)
                 await #expect(throws: Language.Model.Error.self) { try await model(Self.turn) }
                 do throws(Language.Model.Error) {
                     _ = try await model(Self.turn)
@@ -183,10 +168,9 @@
             }
         }
 
-        @Test func `an unreachable address fails`() async throws {
-            let client = HTTP.Client { _ throws(HTTP.Client.Error) in throw .unreachable }
+        @Test func `an unreachable API fails`() async throws {
             await #expect(throws: Language.Model.Error(.unreachable)) {
-                try await Self.completions.model(over: client)(Self.turn)
+                try await Self.completions.model(over: Self.api(.failure(.unreachable)))(Self.turn)
             }
         }
 
@@ -210,14 +194,13 @@
                 },
                 settle: { input in await ledger.settle(input.used) }
             )
-            let model = Self.completions.model(over: Self.client(body: Self.completion.bytes))
+            let model = Self.completions.model(over: Self.api(.success(Self.completion)))
                 .metered(by: meter, bound: Self.completions.bound)
             _ = try await model(Self.turn)
             #expect(await ledger.reserved == [Self.completions.bound(Self.turn)])
             #expect(await ledger.used == [42])
         }
 
-        /// What a meter was asked to reserve and to settle, in order.
         actor Ledger {
             var reserved: [Language.Model.Tokens] = []
             var used: [Language.Model.Tokens] = []

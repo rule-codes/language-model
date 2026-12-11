@@ -1,12 +1,7 @@
 #if OpenAIChatCompletions
-    import Byte
-    import HTTP
-    import HTTP_Client
     import Language_Model
     import Language_Model_OpenAI_Chat_Completions
-    import OpenAI_Chat_Completions
-    import Ordinal
-    import IETF_RFC_9110
+    import OpenAI
     import Testing
 
     extension Language.Model.Completions.Unit {
@@ -21,7 +16,6 @@
             )
         }
 
-        /// The events of a stream that answers as `completion` does.
         static let events: [OpenAI.Chat.Completions.Stream.Event] = [
             .chunk(chunk(.init(role: .assistant, content: "Let "))),
             .chunk(chunk(.init(content: "me look."))),
@@ -56,7 +50,6 @@
             .done,
         ]
 
-        /// The events as `text/event-stream` bytes, cut into pieces of `size` bytes.
         static func body(_ events: [OpenAI.Chat.Completions.Stream.Event], size: Int) -> [[Byte]] {
             let bytes = [Byte](utf8: events.map { "data: \($0.data)\n\n" }.joined())
             return stride(from: 0, to: bytes.count, by: size).map {
@@ -69,31 +62,31 @@
             func append(_ text: String) { texts.append(text) }
         }
 
-        actor Captured {
-            var requests: [IETF.RFC.`9110`.Message.Request<[Byte]>] = []
-            func append(_ request: IETF.RFC.`9110`.Message.Request<[Byte]>) { requests.append(request) }
+        static func chunks(_ pieces: [[Byte]]) -> OpenAI.Chat.Completions.Chunks {
+            OpenAI.Chat.Completions.Chunks(
+                AsyncStream<[Byte]> { continuation in
+                    for piece in pieces { continuation.yield(piece) }
+                    continuation.finish()
+                }
+            )
         }
 
         static func streaming(
-            status: IETF.RFC.`9110`.Status = .ok,
-            chunks: [[Byte]],
-            captured: Captured = Captured()
-        ) -> HTTP.Client.Streaming {
-            HTTP.Client.Streaming.answered { request in
-                await captured.append(request)
-                return .init(status: status, content: HTTP.Client.Body(chunks: chunks))
-            }
+            _ pieces: [[Byte]],
+            sent: Sent = Sent()
+        ) -> OpenAI.Chat.Completions {
+            Self.api(.success(Self.completion), chunks: { Self.chunks(pieces) }, sent: sent)
         }
 
         @Test(arguments: [1, 7, 64, 100_000])
         func `the streamed answer equals the unstreamed one for the same events`(size: Int) async throws {
             let pieces = Pieces()
             let streamed = Self.completions.model(
-                over: Self.streaming(chunks: Self.body(Self.events, size: size))
+                over: Self.streaming(Self.body(Self.events, size: size))
             ) {
                 await pieces.append($0)
             }
-            let unstreamed = Self.completions.model(over: Self.client(body: Self.completion.bytes))
+            let unstreamed = Self.completions.model(over: Self.api(.success(Self.completion)))
             let reply = try await streamed(Self.turn)
             #expect(reply == Self.reply)
             #expect(try await unstreamed(Self.turn) == reply)
@@ -101,41 +94,32 @@
         }
 
         @Test func `a streamed request asks for a stream with its usage`() async throws {
-            let captured = Captured()
-            let model = Self.completions.model(
-                over: Self.streaming(chunks: Self.body(Self.events, size: 64), captured: captured)
-            ) { _ in }
+            let sent = Sent()
+            let model = Self.completions.model(over: Self.streaming(Self.body(Self.events, size: 64), sent: sent)) { _ in }
             _ = try await model(Self.turn)
-            let request = try #require(await captured.requests.first)
             var expected = Self.completions.request(Self.turn)
             expected.stream = true
             expected.streamOptions = .init(includeUsage: true)
-            #expect(request.content.map { Array($0.lazy.map(\.bitPattern)) } == expected.bytes)
+            #expect(await sent.requests == [expected])
             #expect(Self.completions.request(streaming: Self.turn) == expected)
-            #expect(request.headers[.accept].map(\.rawValue) == ["text/event-stream"])
         }
 
         @Test func `a stream that ends without done reads to its end`() async throws {
             let model = Self.completions.model(
-                over: Self.streaming(chunks: Self.body(Array(Self.events.dropLast()), size: 5))
+                over: Self.streaming(Self.body(Array(Self.events.dropLast()), size: 5))
             ) { _ in }
             #expect(try await model(Self.turn) == Self.reply)
         }
 
-        @Test func `a streamed answer whose status is not 200 fails`() async throws {
-            let error = OpenAI.Chat.Completions.Error(message: "Bad key.", type: "invalid_request_error")
-            let model = Self.completions.model(
-                over: Self.streaming(status: .init(401), chunks: [[Byte](bitPatterns: error.bytes)])
-            ) { _ in }
-            await #expect(throws: Language.Model.Error(.rejected("401 invalid_request_error: Bad key."))) {
-                try await model(Self.turn)
-            }
+        @Test func `a refused stream fails with its status`() async throws {
+            let model = Self.completions.model(over: Self.api(.failure(.refused(nil, .init(401))))) { _ in }
+            await #expect(throws: Language.Model.Error(.rejected("401"))) { try await model(Self.turn) }
         }
 
         @Test func `a malformed event fails`() async throws {
             let chunks =
                 Self.body(Array(Self.events.prefix(2)), size: 64) + [[Byte](utf8: "data: {oops\n\n")]
-            let model = Self.completions.model(over: Self.streaming(chunks: chunks)) { _ in }
+            let model = Self.completions.model(over: Self.streaming(chunks)) { _ in }
             await #expect(throws: Language.Model.Error(.malformed)) { try await model(Self.turn) }
         }
 
@@ -144,23 +128,23 @@
                 .chunk(Self.chunk(.init(toolCalls: [.init(index: .zero, id: "call_a", arguments: "{}")]))),
                 .done,
             ]
-            let model = Self.completions.model(over: Self.streaming(chunks: Self.body(events, size: 64))) { _ in }
+            let model = Self.completions.model(over: Self.streaming(Self.body(events, size: 64))) { _ in }
             await #expect(throws: Language.Model.Error(.malformed)) { try await model(Self.turn) }
         }
 
         @Test func `a body that breaks fails as unreachable, with the usage read before`() async throws {
-            let client = HTTP.Client.Streaming.answered { _ in
-                .init(
-                    status: .ok,
-                    content: HTTP.Client.Body {
-                        var rest = Self.body(Array(Self.events.prefix(1)), size: 64)[...]
-                        return HTTP.Client.Reader { () async throws(HTTP.Client.Error) -> [Byte]? in
-                            guard let chunk = rest.popFirst() else { throw .interrupted }
-                            return chunk
+            struct Broken: Swift.Error {}
+            let client = Self.api(
+                .success(Self.completion),
+                chunks: {
+                    OpenAI.Chat.Completions.Chunks(
+                        AsyncThrowingStream<[Byte], any Swift.Error> { continuation in
+                            for piece in Self.body(Array(Self.events.prefix(1)), size: 64) { continuation.yield(piece) }
+                            continuation.finish(throwing: Broken())
                         }
-                    }
-                )
-            }
+                    )
+                }
+            )
             let model = Self.completions.model(over: client) { _ in }
             await #expect(throws: Language.Model.Error(.unreachable)) { try await model(Self.turn) }
         }
