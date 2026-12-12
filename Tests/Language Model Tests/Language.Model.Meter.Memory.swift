@@ -3,17 +3,11 @@ public import Language_Model
 public import Time
 
 extension Language.Model.Meter {
-    /// A meter that keeps its counts in memory, for tests: the reserved and used tokens of each day and month.
-    ///
-    /// The day of a reservation is the calendar day that holds `now()` under `rule`. A reservation is refused
-    /// when the day's or the month's count, with the new tokens, would pass the allowance. Settling replaces
-    /// the reserved tokens with the used ones, on the reservation's own day and month.
     public actor Memory {
         public let allowance: Language.Model.Allowance
         let rule: Time.Zone.Rule
         let now: @Sendable () -> Time.Instant
 
-        /// What the meter was asked, in order.
         public private(set) var events: [Language.Model.Meter.Memory.Event] = []
 
         var days: [Calendar.Gregorian.Date: Language.Model.Tokens] = [:]
@@ -40,7 +34,6 @@ extension Language.Model.Meter.Memory {
 }
 
 extension Language.Model.Meter.Memory {
-    /// The meter contract over this memory.
     nonisolated public var meter: Language.Model.Meter {
         Language.Model.Meter(
             reserve: { input throws(Language.Model.Meter.Error) in try await self.reserve(input.tokens)
@@ -49,10 +42,8 @@ extension Language.Model.Meter.Memory {
         )
     }
 
-    /// The tokens counted on `day`: reserved and not settled, and used.
     public func count(day: Calendar.Gregorian.Date) -> Language.Model.Tokens { days[day] ?? .zero }
 
-    /// The tokens counted in the month of `day`.
     public func count(month day: Calendar.Gregorian.Date) -> Language.Model.Tokens {
         months[day.firstOfMonth] ?? .zero
     }

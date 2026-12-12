@@ -16,7 +16,6 @@ extension Language.Model {
             }
         }
 
-        /// 2026-12-01T10:00:00Z, 2026-12-01T23:30:00Z, 2026-12-02T08:00:00Z and 2027-01-01T09:00:00Z.
         static let morning: Int64 = 1_796_119_200
         static let night: Int64 = 1_796_167_800
         static let tomorrow: Int64 = 1_796_198_400
@@ -118,7 +117,6 @@ extension Language.Model {
         }
 
         @Test func `the day follows the zone rule`() async throws {
-            // 23:30 UTC is 00:30 the next day at UTC+1.
             let memory = Self.memory(at: Now(Self.night), rule: .init { _ in .seconds(3600) })
             let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
                 .metered(by: memory.meter) { _ in 10 }

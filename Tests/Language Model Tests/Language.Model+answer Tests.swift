@@ -136,7 +136,6 @@ extension Language.Model {
             let script = Language.Model.Script(replies: [.init(text: "Done.")])
             let (gate, _) = AsyncStream<Void>.makeStream()
             let task = Task {
-                // The gate never opens: the body goes on only once the task is cancelled.
                 for await _ in gate {}
                 return try await script.model.answer(Self.turn, rounds: 2, uses: 1) { _ in "" }
             }

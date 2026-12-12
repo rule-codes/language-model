@@ -2,7 +2,6 @@ public import Cardinal
 public import Language
 
 extension Language.Model {
-    /// A count of tokens.
     public struct Tokens: Sendable, Hashable, Comparable {
         public var count: Cardinal
 
@@ -25,7 +24,6 @@ extension Language.Model.Tokens {
         lhs.count < rhs.count
     }
 
-    /// The sum; it stops at the largest count instead of overflowing.
     public static func + (lhs: Self, rhs: Self) -> Self {
         Self(lhs.count.add.saturating(rhs.count))
     }
@@ -34,7 +32,6 @@ extension Language.Model.Tokens {
         lhs = lhs + rhs
     }
 
-    /// What is left of `self` after `other`, and zero when `other` is more.
     public func less(_ other: Self) -> Self {
         Self(count.subtract.saturating(other.count))
     }
