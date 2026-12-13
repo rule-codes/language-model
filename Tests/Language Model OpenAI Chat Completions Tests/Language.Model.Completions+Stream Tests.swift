@@ -44,7 +44,7 @@
                     created: 1_796_119_200,
                     model: "gpt-test",
                     choices: [],
-                    usage: .init(promptTokens: 30, completionTokens: 12, totalTokens: 42)
+                    usage: .init(prompt: 30, completion: 12, total: 42)
                 )
             ),
             .done,
@@ -99,7 +99,7 @@
             _ = try await model(Self.turn)
             var expected = Self.completions.request(Self.turn)
             expected.stream = true
-            expected.streamOptions = .init(includeUsage: true)
+            expected.options = .init(includeUsage: true)
             #expect(await sent.requests == [expected])
             #expect(Self.completions.request(streaming: Self.turn) == expected)
         }

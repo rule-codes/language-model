@@ -71,7 +71,7 @@
                         finishReason: .toolCalls
                     )
                 ],
-                usage: .init(promptTokens: 30, completionTokens: 12, totalTokens: 42)
+                usage: .init(prompt: 30, completion: 12, total: 42)
             )
 
             static let reply = Language.Model.Reply(

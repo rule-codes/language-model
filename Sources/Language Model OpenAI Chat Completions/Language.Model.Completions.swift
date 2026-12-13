@@ -54,7 +54,7 @@
                 tools: turn.tools.isEmpty ? nil : turn.tools.map(Self.tool),
                 stream: stream ? true : nil,
                 maxCompletionTokens: limit.count,
-                streamOptions: stream ? .init(includeUsage: true) : nil
+                options: stream ? .init(includeUsage: true) : nil
             )
         }
 
@@ -97,7 +97,7 @@
         public func reply(
             _ completion: OpenAI.Chat.Completions.Completion
         ) throws(Language.Model.Error) -> Language.Model.Reply {
-            let tokens = completion.usage.map { Language.Model.Tokens($0.totalTokens) }
+            let tokens = completion.usage.map { Language.Model.Tokens($0.total) }
             guard let message = completion.choices.first?.message else {
                 throw Language.Model.Error(.malformed, tokens: tokens)
             }
@@ -154,7 +154,7 @@
             var tokens: Language.Model.Tokens?
             do throws(OpenAI.Failure) {
                 for try await piece in chunks {
-                    if let usage = piece.usage { tokens = Language.Model.Tokens(usage.totalTokens) }
+                    if let usage = piece.usage { tokens = Language.Model.Tokens(usage.total) }
                     guard let choice = piece.choices.first(where: { $0.index == .zero }) else { continue }
                     if let content = choice.delta.content, !content.isEmpty {
                         answer += content
