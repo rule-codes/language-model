@@ -14,17 +14,7 @@ let package = Package(
     ],
     products: [
         .library(name: "Language Model", targets: ["Language Model"]),
-        .library(
-            name: "Language Model OpenAI Chat Completions",
-            targets: ["Language Model OpenAI Chat Completions"]
-        ),
         .library(name: "Language Model Test Support", targets: ["Language Model Test Support"]),
-    ],
-    traits: [
-        .trait(
-            name: "OpenAIChatCompletions",
-            description: "A model served in the Chat Completions wire format, over the interface of openai"
-        )
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/language", branch: "main"),
@@ -36,8 +26,6 @@ let package = Package(
             branch: "main",
             traits: ["Gregorian"]
         ),
-        .package(url: "https://github.com/rule-codes/openai", branch: "main"),
-        .package(url: "https://github.com/rule-codes/ietf-rfc-8259", branch: "main"),
     ],
     targets: [
         .target(
@@ -48,15 +36,6 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "Calendar Gregorian", package: "calendar"),
-            ]
-        ),
-        .target(
-            name: "Language Model OpenAI Chat Completions",
-            dependencies: [
-                .target(name: "Language Model"),
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
-                .product(name: "OpenAI", package: "openai"),
             ]
         ),
         .target(
@@ -74,17 +53,6 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "Calendar Gregorian", package: "calendar"),
-            ]
-        ),
-        .testTarget(
-            name: "Language Model OpenAI Chat Completions Tests",
-            dependencies: [
-                .target(name: "Language Model"),
-                .target(name: "Language Model OpenAI Chat Completions"),
-                .target(name: "Language Model Test Support"),
-                .product(name: "Cardinal", package: "cardinal"),
-                .product(name: "OpenAI", package: "openai"),
-                .product(name: "Time", package: "time"),
             ]
         ),
     ],
