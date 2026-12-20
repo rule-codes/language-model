@@ -39,7 +39,7 @@ extension Language.Model {
             .init(allowance: .init(day: day, month: month), rule: rule, now: { now() })
         }
 
-        @Test func `a call reserves its bound before and settles with the reply's tokens after`()
+        @Test(.timeLimit(.minutes(1))) func `a call reserves its bound before and settles with the reply's tokens after`()
             async throws
         {
             let memory = Self.memory()
@@ -53,7 +53,7 @@ extension Language.Model {
             #expect(await script.turns == [Self.turn])
         }
 
-        @Test func `a failed call settles with the failure's tokens`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a failed call settles with the failure's tokens`() async throws {
             let memory = Self.memory()
             let script = Language.Model.Script([.failure(.init(.rejected("busy"), tokens: 7))])
             let model = script.model.metered(by: memory.meter) { _ in 100 }
@@ -64,7 +64,7 @@ extension Language.Model {
             #expect(await memory.events == [.reserved(reservation), .settled(reservation, used: 7)])
         }
 
-        @Test func `a call whose tokens are unknown settles with the bound`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a call whose tokens are unknown settles with the bound`() async throws {
             let memory = Self.memory()
             let script = Language.Model.Script([
                 .success(.init(text: "Hi.")), .failure(.init(.unreachable)),
@@ -82,7 +82,7 @@ extension Language.Model {
             #expect(try await memory.count(day: Self.first) == 200)
         }
 
-        @Test func `a refused reservation makes no call`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `a refused reservation makes no call`() async throws {
             let memory = Self.memory(day: 150)
             let script = Language.Model.Script(replies: [
                 .init(text: "Hi.", tokens: 100), .init(text: "Again."),
@@ -94,7 +94,7 @@ extension Language.Model {
             #expect(await memory.events.last == .refused(100, .day))
         }
 
-        @Test func `the day and the month come from the instant`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `the day and the month come from the instant`() async throws {
             let now = Now(Self.morning)
             let memory = Self.memory(day: 100, month: 250, at: now)
             let model = Language.Model.Script(replies: Array(repeating: .init(text: "Hi."), count: 5))
@@ -116,7 +116,7 @@ extension Language.Model {
             _ = try await model(Self.turn)
         }
 
-        @Test func `the day follows the zone rule`() async throws {
+        @Test(.timeLimit(.minutes(1))) func `the day follows the zone rule`() async throws {
             let memory = Self.memory(at: Now(Self.night), rule: .init { _ in .seconds(3600) })
             let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
                 .metered(by: memory.meter) { _ in 10 }

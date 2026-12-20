@@ -22,7 +22,7 @@
             )
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Tokens, reservation, metering and an answer`() async throws {
             let day = try Calendar.Gregorian.Date(year: 2026, month: .december, day: 12)
             let meter = Self.meter(on: day)
