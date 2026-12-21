@@ -1,5 +1,7 @@
 public import Cardinal
+public import IETF_RFC_8259
 public import Interface
+public import JSON_Schema
 public import Language
 
 extension Language {
@@ -35,7 +37,8 @@ extension Language.Model {
             let call = Language.Model.Turn(
                 instructions: turn.instructions,
                 entries: entries,
-                tools: last ? [] : turn.tools
+                tools: last ? [] : turn.tools,
+                shape: turn.shape
             )
             let reply: Language.Model.Reply
             do throws(Language.Model.Error) {
@@ -95,5 +98,16 @@ extension Language.Model {
                 throw error
             }
         }
+    }
+}
+
+extension Language.Model {
+    public func callAsFunction(
+        _ turn: Language.Model.Turn,
+        shape: JSON_Schema
+    ) async throws(Language.Model.Error) -> IETF.RFC.`8259`.Value {
+        var shaped = turn
+        shaped.shape = shape
+        return try await self(shaped).value(of: shape)
     }
 }

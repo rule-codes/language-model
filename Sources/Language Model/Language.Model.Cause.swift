@@ -1,3 +1,4 @@
+public import JSON_Schema
 public import Language
 
 extension Language.Model {
@@ -11,6 +12,10 @@ extension Language.Model {
         case refused(Language.Model.Meter.Error)
 
         case empty
+
+        case unfit([JSON_Schema::JSON_Schema.Failure])
+
+        case shape(JSON_Schema::JSON_Schema.Error)
 
         case cancelled
     }

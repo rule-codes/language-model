@@ -1,3 +1,4 @@
+public import JSON_Schema
 public import Language
 
 extension Language.Model {
@@ -8,14 +9,18 @@ extension Language.Model {
 
         public var tools: [Language.Model.Tool]
 
+        public var shape: JSON_Schema?
+
         public init(
             instructions: String = "",
             entries: [Language.Model.Entry],
-            tools: [Language.Model.Tool] = []
+            tools: [Language.Model.Tool] = [],
+            shape: JSON_Schema? = nil
         ) {
             self.instructions = instructions
             self.entries = entries
             self.tools = tools
+            self.shape = shape
         }
     }
 }
