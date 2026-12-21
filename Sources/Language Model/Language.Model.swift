@@ -11,11 +11,21 @@ extension Language {
             func callAsFunction(
                 _ turn: Language.Model.Turn
             ) async throws(Language.Model.Error) -> Language.Model.Reply
+
+            func availabilities() -> Language.Model.Availability.Updates
         }
     }
 }
 
 extension Language.Model.Run.Input: Sendable {}
+
+extension Language.Model {
+    public init(
+        _ run: @escaping @Sendable (Language.Model.Run.Input) async throws(Language.Model.Error) -> Language.Model.Reply
+    ) {
+        self.init(run, availabilities: { _ in .fixed(.available) })
+    }
+}
 
 extension Language.Model {
     public func answer(
@@ -82,22 +92,25 @@ extension Language.Model {
         by meter: Language.Model.Meter,
         bound: @escaping @Sendable (Language.Model.Turn) -> Language.Model.Tokens
     ) -> Language.Model {
-        Language.Model { input throws(Language.Model.Error) in
-            let reservation: Language.Model.Reservation
-            do throws(Language.Model.Meter.Error) {
-                reservation = try await meter.reserve(bound(input.turn))
-            } catch {
-                throw Language.Model.Error(.refused(error))
-            }
-            do throws(Language.Model.Error) {
-                let reply = try await self(input.turn)
-                await meter.settle(reservation, used: reply.tokens ?? reservation.tokens)
-                return reply
-            } catch {
-                await meter.settle(reservation, used: error.tokens ?? reservation.tokens)
-                throw error
-            }
-        }
+        Language.Model(
+            { input throws(Language.Model.Error) in
+                let reservation: Language.Model.Reservation
+                do throws(Language.Model.Meter.Error) {
+                    reservation = try await meter.reserve(bound(input.turn))
+                } catch {
+                    throw Language.Model.Error(.refused(error))
+                }
+                do throws(Language.Model.Error) {
+                    let reply = try await self(input.turn)
+                    await meter.settle(reservation, used: reply.tokens ?? reservation.tokens)
+                    return reply
+                } catch {
+                    await meter.settle(reservation, used: error.tokens ?? reservation.tokens)
+                    throw error
+                }
+            },
+            availabilities: { _ in self.availabilities() }
+        )
     }
 }
 
