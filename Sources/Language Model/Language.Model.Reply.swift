@@ -1,7 +1,7 @@
-public import Language
 internal import Byte
 public import IETF_RFC_8259
 public import JSON_Schema
+public import Language
 
 extension Language.Model {
     public struct Reply: Sendable, Hashable {
