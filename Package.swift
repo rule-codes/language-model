@@ -14,7 +14,11 @@ let package = Package(
     ],
     products: [
         .library(name: "Language Model", targets: ["Language Model"]),
+        .library(name: "Language Model FoundationModels", targets: ["Language Model FoundationModels"]),
         .library(name: "Language Model Test Support", targets: ["Language Model Test Support"]),
+    ],
+    traits: [
+        .trait(name: "FoundationModels", description: "A model on the device, over Apple's FoundationModels framework")
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/language", branch: "main"),
@@ -45,6 +49,15 @@ let package = Package(
             ]
         ),
         .target(
+            name: "Language Model FoundationModels",
+            dependencies: [
+                .target(name: "Language Model"),
+                .product(name: "Cardinal", package: "cardinal", condition: .when(traits: ["FoundationModels"])),
+                .product(name: "JSON Schema", package: "json-schema", condition: .when(traits: ["FoundationModels"])),
+                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259", condition: .when(traits: ["FoundationModels"])),
+            ]
+        ),
+        .target(
             name: "Language Model Test Support",
             dependencies: [
                 .target(name: "Language Model")
@@ -59,6 +72,15 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Time", package: "time"),
                 .product(name: "Calendar Gregorian", package: "calendar"),
+                .product(name: "JSON Schema", package: "json-schema"),
+                .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+            ]
+        ),
+        .testTarget(
+            name: "Language Model FoundationModels Tests",
+            dependencies: [
+                .target(name: "Language Model"),
+                .target(name: "Language Model FoundationModels"),
                 .product(name: "JSON Schema", package: "json-schema"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
             ]
