@@ -16,7 +16,7 @@
                     }
                 }
                 do {
-                    try self.init(root: root, dependencies: dependencies)
+                    self = try GenerationSchema(root: root, dependencies: dependencies)
                 } catch {
                     throw Language.Model.Error(.rejected("\(error)"))
                 }
