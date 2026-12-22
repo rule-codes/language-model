@@ -31,10 +31,12 @@
                         throw Language.Model.Error(.rejected("\(error)"))
                     }
                 }
+            }
+        }
 
-                func call(arguments: GeneratedContent) async throws(Halt) -> String {
-                    throw Halt()
-                }
+        extension Language.Model.Tool.Declared {
+            func call(arguments: GeneratedContent) async throws(Halt) -> String {
+                throw Halt()
             }
         }
     #endif
