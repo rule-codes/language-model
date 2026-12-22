@@ -1,15 +1,78 @@
 # language-model
 
-Use this package when a program needs a language model and should not depend on which one: it states what the program needs as a contract, `Language.Model`, a value with one call that completes a `Language.Model.Turn` (the instructions, the entries so far, the tools offered and the shape of the reply wanted) and gives a `Language.Model.Reply` (text, the tool uses the model asks for, and the tokens used when the model reports them), or fails with `Language.Model.Error`. A test builds a model from a closure; a package that calls a vendor's API builds one over that API, outside this package. `answer(_:rounds:uses:observe:perform:)` answers a turn with tools, round by round. `Language.Model.Meter` is the contract of a token meter, and `metered(by:bound:)` wraps a model so that every call is counted against a daily and a monthly allowance; the meter's storage is yours. `Language Model Test Support` holds `Language.Model.Script`, a model that answers from a list, for tests. `Language`, the namespace, comes from the package `language`.
+Use this package when a program needs a language model and should not depend on which one: it states what the program needs as a contract, Language.Model, a value with one call that completes a Language.Model.Turn (the instructions, the entries so far and the tools offered) and gives a Language.Model.Reply (text, the tool uses the...
 
-## Laws
+Class: composition.
 
-- `Language.Model` and `Language.Model.Meter` are `@Interface` witnesses of interface: a model is `Language.Model { input throws(Language.Model.Error) in … }`, and `input.turn` is the turn. The macro also declares `Language.Model.Failure`, `Output`, `Input` and `Request` as aliases of the call's types.
-- A model says whether it can be used now: `availabilities()` gives a `Language.Model.Availability.Updates`, an async sequence whose first element is the current state and each later one a change. A state is `.available` or `.unavailable(reason)`, the reason `.off`, `.preparing` or `.ineligible` (the device cannot run the model). `Language.Model { input in … }`, a model from its call alone, is always available: its sequence is `.fixed(.available)`, one element and then the end, at no cost. `Updates(stream)` reports the states of an `AsyncStream`. `metered(by:bound:)` keeps the model's availability. `Language.Model.Script(replies:availability:)` starts in a state and `change(to:)` reports a change to the one listener of its model.
-- An entry is `.person(text)`, `.model(text, uses:)` or `.result(Language.Model.Result)`. A result answers the use with the same `id`. A tool's parameters are named, described and required or not; every argument is text, and a use's `arguments` is the JSON object the model wrote, which may be malformed.
-- A reply's and an error's `tokens` are nil when the model did not report them; nil never means zero.
-- `answer` calls the model at most `rounds` times. Each round runs at most `uses` of the uses the reply asks for, the first ones, through `perform`, and appends `.model(text, uses:)` with only those uses, then one `.result` per use under its id; the next call sees every entry. The last round offers no tools. The answer is the first reply that asks for no use, or the last round's reply, and its tokens are the sum of every round's reported tokens. The observer hears `.calling(round:tools:)` before each call, `.using(uses)` before the uses run, and `.answering` before the answer returns. It fails with the model's error (tokens summed), with `.empty` when the answer has no text, and with `.cancelled` when the task is cancelled, which it checks before every call and every use. `rounds` and `uses` are at least 1.
-- A turn's `shape` is a `JSON_Schema` of json-schema, or nil. A model that can hold its writing to the shape does so; the contract does not require it. `model(turn, shape:)` asks with that shape and gives the reply's text as the JSON value it holds; `Reply.value(of:)` is that check alone. Text that is no JSON fails with `.malformed`, a value that does not fit with `.unfit(failures)`, a schema that cannot be checked (an unknown reference) with `.shape(error)`, and an empty text with `.empty`, each with the reply's tokens. `answer` states the turn's shape in every round.
-- `metered(by:bound:)` reserves `bound(turn)` before each call. A refused reservation makes no call and fails with `.refused(error)`, the meter's `Language.Model.Meter.Error`. After the call it settles once, with the reply's tokens, the error's tokens, or the reserved bound when the model reported none. A meter refuses when the reservation's day or month would pass its allowance, and settling replaces the reserved count with the used one on the reservation's day and month.
-- A reservation (`Language.Model.Reservation`) holds its tokens on a day, a `Calendar.Gregorian.Date` of calendar,, the calendar day that holds an instant (`Time.Instant` of time) under a `Time.Zone.Rule`; its month is the month of that day, named by its first day (`month`). `Reservation(tokens:at:in:)` refuses with `.calendar` an instant whose local date-time leaves the range of `Time.Instant`.
-- With the trait `FoundationModels`, the product `Language Model FoundationModels` gives `Language.Model(_ system: SystemLanguageModel)`, a model that runs on the device through Apple's framework, on macOS, iOS and visionOS. It holds a reply to a turn's `shape`; a shape the framework cannot express fails with `.rejected`. The tools of a turn are offered, and their uses come back in the reply unanswered. Without the trait the product is empty.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/language-model", branch: "main")`
+- `.product(name: "Language Model", package: "language-model")`
+- `.product(name: "Language Model FoundationModels", package: "language-model")`
+- `.product(name: "Language Model Test Support", package: "language-model")`
+
+## Products
+
+- `Language Model` (library)
+- `Language Model FoundationModels` (library)
+- `Language Model Test Support` (library)
+
+## Traits
+
+- `FoundationModels`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Language_Model
+
+- `Language.Model` (struct)
+- `Language.Model.Allowance` (struct)
+- `Language.Model.Availability` (enum)
+- `Language.Model.Availability.Reason` (enum)
+- `Language.Model.Availability.Updates` (struct)
+- `Language.Model.Availability.Updates.Element` (typealias)
+- `Language.Model.Availability.Updates.Failure` (typealias)
+- `Language.Model.Availability.Updates.Iterator` (struct)
+- `Language.Model.Cause` (enum)
+- `Language.Model.Entry` (enum)
+- `Language.Model.Error` (struct)
+- `Language.Model.Interface` (protocol)
+- `Language.Model.Meter` (struct)
+- `Language.Model.Meter.Error` (enum)
+- `Language.Model.Meter.Interface` (protocol)
+- `Language.Model.Name` (struct)
+- `Language.Model.Parameter` (struct)
+- `Language.Model.Reply` (struct)
+- `Language.Model.Reservation` (struct)
+- `Language.Model.Result` (struct)
+- `Language.Model.Step` (enum)
+- `Language.Model.Tokens` (struct)
+- `Language.Model.Tool` (struct)
+- `Language.Model.Turn` (struct)
+- `Language.Model.Use` (struct)
+
+### Language_Model_Test_Support
+
+- `Language.Model.Script` (class)
+
+## Operations
+
+### `Language.Model`
+
+- `callAsFunction(_:)`
+- `availabilities()`
+
+### `Language.Model.Meter`
+
+- `reserve(_:)`
+- `settle(_:used:)`
