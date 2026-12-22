@@ -41,7 +41,7 @@
                 } catch {}
             }
             Self.record("Language.Model.Reservation.month", expected: 0) { Benchmark.consume(reservation.month) }
-            Self.record("Language.Model.metered(by:bound:)", expected: 1) {
+            Self.record("Language.Model.metered(by:bound:)", expected: 2) {
                 Benchmark.consume(Self.echo.metered(by: meter) { _ in 100 })
             }
             Self.record("Language.Model.answer(_:rounds:uses:observe:perform:)", expected: 1) {

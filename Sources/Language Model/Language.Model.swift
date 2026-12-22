@@ -44,18 +44,7 @@ extension Language.Model {
             let last = round == rounds
             guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
             await observe(.calling(round: round, tools: !last))
-            let call = Language.Model.Turn(
-                instructions: turn.instructions,
-                entries: entries,
-                tools: last ? [] : turn.tools,
-                shape: turn.shape
-            )
-            let reply: Language.Model.Reply
-            do throws(Language.Model.Error) {
-                reply = try await self(call)
-            } catch {
-                throw Language.Model.Error(error.reason, tokens: Self.sum(spent, error.tokens))
-            }
+            let reply = try await reply(to: turn, entries: entries, tools: !last, spent: spent)
             spent = Self.sum(spent, reply.tokens)
             if last || reply.uses.isEmpty {
                 guard !reply.text.isEmpty else { throw Language.Model.Error(.empty, tokens: spent) }
@@ -65,11 +54,36 @@ extension Language.Model {
             let ran = Array(reply.uses.prefix(Int(clamping: uses)))
             await observe(.using(ran))
             entries.append(.model(reply.text, uses: ran))
-            for use in ran {
-                guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
-                entries.append(.result(.init(id: use.id, text: await perform(use))))
-            }
+            try await Self.run(ran, into: &entries, spent: spent, perform: perform)
             round += .one
+        }
+    }
+
+    func reply(
+        to turn: Language.Model.Turn,
+        entries: [Language.Model.Entry],
+        tools: Bool,
+        spent: Language.Model.Tokens?
+    ) async throws(Language.Model.Error) -> Language.Model.Reply {
+        var call = turn
+        call.entries = entries
+        if !tools { call.tools = [] }
+        do throws(Language.Model.Error) {
+            return try await self(call)
+        } catch {
+            throw Language.Model.Error(error.reason, tokens: Self.sum(spent, error.tokens))
+        }
+    }
+
+    static func run(
+        _ uses: [Language.Model.Use],
+        into entries: inout [Language.Model.Entry],
+        spent: Language.Model.Tokens?,
+        perform: (Language.Model.Use) async -> String
+    ) async throws(Language.Model.Error) {
+        for use in uses {
+            guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
+            entries.append(.result(.init(id: use.id, text: await perform(use))))
         }
     }
 

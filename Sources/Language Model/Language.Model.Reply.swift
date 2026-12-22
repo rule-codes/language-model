@@ -28,7 +28,9 @@ extension Language.Model.Reply {
         guard !text.isEmpty else { throw Language.Model.Error(.empty, tokens: tokens) }
         let value: IETF.RFC.`8259`.Value
         do throws(IETF.RFC.`8259`.Error) {
-            value = try IETF.RFC.`8259`.Decode.parse([Byte](utf8: text))
+            value = try text.utf8.span.bytes { bytes throws(IETF.RFC.`8259`.Error) in
+                try IETF.RFC.`8259`.Decode.parse(bytes)
+            }
         } catch {
             throw Language.Model.Error(.malformed, tokens: tokens)
         }
