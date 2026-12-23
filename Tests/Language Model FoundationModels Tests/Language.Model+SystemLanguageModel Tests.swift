@@ -40,13 +40,13 @@
 
                 @Test(.timeLimit(.minutes(1))) func `a reply carries the text and the tokens`() async throws {
                     let turn = Language.Model.Turn(instructions: "Be short.", entries: [.person("Hello.")])
-                    let reply = try await Language.Model.reply(to: turn, from: Rehearsal(answer: .text("Hi.")))
+                    let reply = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .text("Hi.")))
                     #expect(reply == Language.Model.Reply(text: "Hi.", tokens: 13))
                 }
 
                 @Test(.timeLimit(.minutes(1))) func `the uses of a round come back unanswered, with their ids`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("The weather in Paris and Rome?")], tools: [Self.tool])
-                    let reply = try await Language.Model.reply(to: turn, from: Rehearsal(answer: .calls(Self.uses)))
+                    let reply = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .calls(Self.uses)))
                     #expect(reply.uses.map(\.id) == ["a", "b"])
                     #expect(reply.uses.map(\.name) == ["weather", "weather"])
                     #expect(reply.uses.map(\.arguments) == Self.uses.map(\.arguments))
@@ -55,14 +55,14 @@
                 @Test(.timeLimit(.minutes(1))) func `a refusal is rejected and a timeout is unreachable`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Hello.")])
                     let refusal = await #expect(throws: Language.Model.Error.self) {
-                        _ = try await Language.Model.reply(to: turn, from: Rehearsal(answer: .refusal("unsafe")))
+                        _ = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .refusal("unsafe")))
                     }
                     guard case .rejected = refusal?.reason else {
                         Issue.record("expected rejected, got \(String(describing: refusal))")
                         return
                     }
                     let timeout = await #expect(throws: Language.Model.Error.self) {
-                        _ = try await Language.Model.reply(to: turn, from: Rehearsal(answer: .timeout))
+                        _ = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .timeout))
                     }
                     #expect(timeout?.reason == .unreachable)
                 }
