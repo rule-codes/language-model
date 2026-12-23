@@ -12,18 +12,49 @@ extension Language {
                 _ turn: Language.Model.Turn
             ) async throws(Language.Model.Error) -> Language.Model.Reply
 
+            func stream(_ turn: Language.Model.Turn) -> Language.Model.Pieces
+
             func availabilities() -> Language.Model.Availability.Updates
         }
     }
 }
 
 extension Language.Model.Run.Input: Sendable {}
+extension Language.Model.Stream.Input: Sendable {}
 
 extension Language.Model {
     public init(
         _ run: @escaping @Sendable (Language.Model.Run.Input) async throws(Language.Model.Error) -> Language.Model.Reply
     ) {
         self.init(run, availabilities: { _ in .fixed(.available) })
+    }
+
+    public init(
+        _ run: @escaping @Sendable (Language.Model.Run.Input) async throws(Language.Model.Error) -> Language.Model.Reply,
+        availabilities: @escaping @Sendable (Language.Model.Availabilities.Input) -> Language.Model.Availability.Updates
+    ) {
+        self.init(
+            run,
+            stream: { input in
+                Language.Model.Pieces.one { () async throws(Language.Model.Error) -> Language.Model.Reply in
+                    try await run(.init(input.turn))
+                }
+            },
+            availabilities: availabilities
+        )
+    }
+
+    public init(
+        stream: @escaping @Sendable (Language.Model.Stream.Input) -> Language.Model.Pieces,
+        availabilities: @escaping @Sendable (Language.Model.Availabilities.Input) -> Language.Model.Availability.Updates = { _ in
+            .fixed(.available)
+        }
+    ) {
+        self.init(
+            { input throws(Language.Model.Error) in try await stream(.init(input.turn)).reply() },
+            stream: stream,
+            availabilities: availabilities
+        )
     }
 }
 
@@ -35,6 +66,42 @@ extension Language.Model {
         observe: (Language.Model.Step) async -> Void = { _ in },
         perform: (Language.Model.Use) async -> String
     ) async throws(Language.Model.Error) -> Language.Model.Reply {
+        try await Self.answer(
+            turn,
+            rounds: rounds,
+            uses: uses,
+            call: { turn throws(Language.Model.Error) in try await self(turn) },
+            observe: observe,
+            perform: perform
+        )
+    }
+
+    public func answer(
+        _ turn: Language.Model.Turn,
+        rounds: Cardinal,
+        uses: Cardinal,
+        observe: (Language.Model.Step) async -> Void = { _ in },
+        read: (Language.Model.Reply) async -> Void,
+        perform: (Language.Model.Use) async -> String
+    ) async throws(Language.Model.Error) -> Language.Model.Reply {
+        try await Self.answer(
+            turn,
+            rounds: rounds,
+            uses: uses,
+            call: { turn throws(Language.Model.Error) in try await stream(turn).reply(read: read) },
+            observe: observe,
+            perform: perform
+        )
+    }
+
+    static func answer(
+        _ turn: Language.Model.Turn,
+        rounds: Cardinal,
+        uses: Cardinal,
+        call: (Language.Model.Turn) async throws(Language.Model.Error) -> Language.Model.Reply,
+        observe: (Language.Model.Step) async -> Void,
+        perform: (Language.Model.Use) async -> String
+    ) async throws(Language.Model.Error) -> Language.Model.Reply {
         precondition(rounds > .zero, "A loop has at least one round.")
         precondition(uses > .zero, "A round runs at least one use.")
         var entries = turn.entries
@@ -44,8 +111,8 @@ extension Language.Model {
             let last = round == rounds
             guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
             await observe(.calling(round: round, tools: !last))
-            let reply = try await reply(to: turn, entries: entries, tools: !last, spent: spent)
-            spent = Self.sum(spent, reply.tokens)
+            let reply = try await reply(to: turn, entries: entries, tools: !last, spent: spent, call: call)
+            spent = sum(spent, reply.tokens)
             if last || reply.uses.isEmpty {
                 guard !reply.text.isEmpty else { throw Language.Model.Error(.empty, tokens: spent) }
                 await observe(.answering)
@@ -54,24 +121,25 @@ extension Language.Model {
             let ran = Array(reply.uses.prefix(Int(clamping: uses)))
             await observe(.using(ran))
             entries.append(.model(reply.text, uses: ran))
-            try await Self.run(ran, into: &entries, spent: spent, perform: perform)
+            try await run(ran, into: &entries, spent: spent, perform: perform)
             round += .one
         }
     }
 
-    func reply(
+    static func reply(
         to turn: Language.Model.Turn,
         entries: [Language.Model.Entry],
         tools: Bool,
-        spent: Language.Model.Tokens?
+        spent: Language.Model.Tokens?,
+        call: (Language.Model.Turn) async throws(Language.Model.Error) -> Language.Model.Reply
     ) async throws(Language.Model.Error) -> Language.Model.Reply {
-        var call = turn
-        call.entries = entries
-        if !tools { call.tools = [] }
+        var asked = turn
+        asked.entries = entries
+        if !tools { asked.tools = [] }
         do throws(Language.Model.Error) {
-            return try await self(call)
+            return try await call(asked)
         } catch {
-            throw Language.Model.Error(error.reason, tokens: Self.sum(spent, error.tokens))
+            throw Language.Model.Error(error.reason, tokens: sum(spent, error.tokens))
         }
     }
 
@@ -123,6 +191,7 @@ extension Language.Model {
                     throw error
                 }
             },
+            stream: { input in self.stream(input.turn).metered(by: meter, bound: { bound(input.turn) }) },
             availabilities: { _ in self.availabilities() }
         )
     }

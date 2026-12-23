@@ -24,6 +24,14 @@ extension Language.Model {
 }
 
 extension Language.Model.Reply {
+    public mutating func append(_ piece: Self) {
+        text += piece.text
+        uses += piece.uses
+        tokens = Language.Model.sum(tokens, piece.tokens)
+    }
+}
+
+extension Language.Model.Reply {
     public func value(of shape: JSON_Schema) throws(Language.Model.Error) -> IETF.RFC.`8259`.Value {
         guard !text.isEmpty else { throw Language.Model.Error(.empty, tokens: tokens) }
         let value: IETF.RFC.`8259`.Value

@@ -52,6 +52,44 @@
                     #expect(reply.uses.map(\.arguments) == Self.uses.map(\.arguments))
                 }
 
+                @Test(.timeLimit(.minutes(1))) func `the pieces of a streamed text joined are the reply`() async throws {
+                    let turn = Language.Model.Turn(entries: [.person("Hello.")])
+                    for answer in [Rehearsal.Answer.text("Hi."), .parts(["A ", "mountain ", "lake."], uses: [])] {
+                        let finished = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: answer))
+                        let streamed = try await Pieces(to: turn, from: Rehearsal(answer: answer)).reply()
+                        #expect(streamed == finished)
+                    }
+                }
+
+                @Test(.timeLimit(.minutes(1))) func `a use whose arguments come in parts is one whole piece`() async throws {
+                    let turn = Language.Model.Turn(entries: [.person("The weather in Paris and Rome?")], tools: [Self.tool])
+                    var uses: [[Language.Model.Use]] = []
+                    for try await piece in Pieces(to: turn, from: Rehearsal(answer: .parts([], uses: Self.uses))) {
+                        uses.append(piece.uses)
+                    }
+                    #expect(uses.filter { !$0.isEmpty }.map { $0.map(\.id) } == [["a", "b"]])
+                    #expect(uses.joined().map(\.arguments) == Self.uses.map(\.arguments))
+                }
+
+                @Test(.timeLimit(.minutes(1))) func `a streamed error at the start and in the middle is the finished form's error`() async throws {
+                    let turn = Language.Model.Turn(entries: [.person("Hello.")])
+                    for answer in [Rehearsal.Answer.timeout, .broken("Half ")] {
+                        let error = await #expect(throws: Language.Model.Error.self) {
+                            _ = try await Pieces(to: turn, from: Rehearsal(answer: answer)).reply()
+                        }
+                        #expect(error?.reason == .unreachable)
+                    }
+                }
+
+                @Test(.timeLimit(.minutes(1))) func `a shaped answer comes as one piece`() async throws {
+                    let turn = Language.Model.Turn(entries: [.person("Read it.")], shape: try Self.shape())
+                    let answer = Rehearsal.Answer.parts([#"{"sender": "Ada","#, #" "pages": 2}"#], uses: [])
+                    var pieces: [Language.Model.Reply] = []
+                    for try await piece in Pieces(to: turn, from: Rehearsal(answer: answer)) { pieces.append(piece) }
+                    #expect(pieces.count == 1)
+                    #expect(try pieces.first?.value(of: Self.shape()) == ["sender": "Ada", "pages": 2])
+                }
+
                 @Test(.timeLimit(.minutes(1))) func `a refusal is rejected and a timeout is unreachable`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Hello.")])
                     let refusal = await #expect(throws: Language.Model.Error.self) {

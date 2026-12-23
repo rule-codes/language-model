@@ -7,6 +7,7 @@
             public init(_ system: SystemLanguageModel) {
                 self.init(
                     { input throws(Language.Model.Error) in try await Reply(to: input.turn, from: system) },
+                    stream: { input in Pieces(to: input.turn, from: system) },
                     availabilities: { _ in Language.Model.Availability.Updates(system) }
                 )
             }

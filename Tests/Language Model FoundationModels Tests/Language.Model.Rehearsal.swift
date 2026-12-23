@@ -10,6 +10,10 @@
 
                     case calls([Language.Model.Use])
 
+                    case parts([String], uses: [Language.Model.Use])
+
+                    case broken(String)
+
                     case refusal(String)
 
                     case timeout
@@ -62,6 +66,27 @@
                                 )
                             )
                         }
+
+                    case .parts(let texts, let uses):
+                        for text in texts { await channel.send(.response(action: .appendText(text, tokenCount: 1))) }
+                        for use in uses {
+                            let half = use.arguments.index(use.arguments.startIndex, offsetBy: use.arguments.count / 2)
+                            for part in [use.arguments[..<half], use.arguments[half...]] {
+                                await channel.send(
+                                    .toolCalls(
+                                        action: .toolCall(
+                                            id: use.id,
+                                            name: use.name,
+                                            action: .appendArguments(String(part), tokenCount: 1)
+                                        )
+                                    )
+                                )
+                            }
+                        }
+
+                    case .broken(let text):
+                        await channel.send(.response(action: .appendText(text, tokenCount: 1)))
+                        throw LanguageModelError.timeout(.init(debugDescription: "too slow"))
 
                     case .refusal(let text):
                         throw LanguageModelError.guardrailViolation(.init(debugDescription: text))
