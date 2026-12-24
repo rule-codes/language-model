@@ -10,7 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/language-model", branch: "main")`
 - `.product(name: "Language Model", package: "language-model")`
-- `.product(name: "Language Model FoundationModels", package: "language-model")`
+- `.product(name: "Language Model FoundationModels", package: "language-model")`, which needs `traits: ["FoundationModels"]` on the `.package` line
 - `.product(name: "Language Model Test Support", package: "language-model")`
 
 ## Products
@@ -52,6 +52,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Language.Model.Meter.Interface` (protocol)
 - `Language.Model.Name` (struct)
 - `Language.Model.Parameter` (struct)
+- `Language.Model.Pieces` (struct)
+- `Language.Model.Pieces.Element` (typealias)
+- `Language.Model.Pieces.Failure` (typealias)
+- `Language.Model.Pieces.Iterator` (struct)
+- `Language.Model.Pieces.Iterator.Element` (typealias)
+- `Language.Model.Pieces.Iterator.Failure` (typealias)
+- `Language.Model.Pieces.Next` (typealias)
 - `Language.Model.Reply` (struct)
 - `Language.Model.Reservation` (struct)
 - `Language.Model.Result` (struct)
@@ -63,6 +70,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ### Language_Model_Test_Support
 
+- `Language.Model.Laws` (enum)
 - `Language.Model.Script` (class)
 
 ## Operations
@@ -70,9 +78,16 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ### `Language.Model`
 
 - `callAsFunction(_:)`
+- `stream(_:)`
 - `availabilities()`
 
 ### `Language.Model.Meter`
 
 - `reserve(_:)`
 - `settle(_:used:)`
+
+## Laws
+
+- `Language.Model.Laws.agreement(_:_:)`
+- `Language.Model.Laws.end(_:_:)`
+- `Language.Model.Laws.tokens(_:_:)`
