@@ -14,7 +14,8 @@
                 self.init({
                     var reader: Reader?
                     return { () async throws(Language.Model.Error) -> Language.Model.Reply? in
-                        var current = try reader ?? Reader(Language.Model.Turn.Session(turn, with: model))
+                        var current =
+                            if let reader { reader } else { try Reader(Language.Model.Turn.Session(turn, with: model)) }
                         defer { reader = current }
                         return try await current.next()
                     }
