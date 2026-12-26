@@ -39,6 +39,13 @@ extension Language.Model {
             #expect(await iterator.next() == nil)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a model from a stream alone is available, once`() async {
+            let model = Language.Model(stream: { _ in .one { () async throws(Language.Model.Error) in .init(text: "Hi.") } })
+            var iterator = model.availabilities().makeAsyncIterator()
+            #expect(await iterator.next() == .available)
+            #expect(await iterator.next() == nil)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `metering keeps the model's availability`() async {
             let script = Language.Model.Script(replies: [], availability: .unavailable(.off))
             let meter = Language.Model.Meter(
