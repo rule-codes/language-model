@@ -105,9 +105,9 @@ extension Language.Model {
         var entries = turn.entries
         var spent: Language.Model.Tokens?
         var round: Cardinal = .one
-        while round <= rounds {
+        while true {
             let last = round == rounds || uses == .zero
-            guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
+            if let cause = stop(before: round, of: rounds) { throw Language.Model.Error(cause, tokens: spent) }
             await observe(.calling(round: round, tools: !last))
             let reply = try await reply(to: turn, entries: entries, tools: !last, spent: spent, call: call)
             spent = sum(spent, reply.tokens)
@@ -122,7 +122,11 @@ extension Language.Model {
             try await run(ran, into: &entries, spent: spent, perform: perform)
             round = round.add.saturating(.one)
         }
-        throw Language.Model.Error(.empty, tokens: spent)
+    }
+
+    static func stop(before round: Cardinal, of rounds: Cardinal) -> Language.Model.Cause? {
+        if round > rounds { return .empty }
+        return Task.isCancelled ? .cancelled : nil
     }
 
     static func reply(
