@@ -122,7 +122,7 @@ extension Language.Model {
             await observe(.using(ran))
             entries.append(.model(reply.text, uses: ran))
             try await run(ran, into: &entries, spent: spent, perform: perform)
-            round += .one
+            round = round.add.saturating(.one)
         }
     }
 
