@@ -102,13 +102,11 @@ extension Language.Model {
         observe: (Language.Model.Step) async -> Void,
         perform: (Language.Model.Use) async -> String
     ) async throws(Language.Model.Error) -> Language.Model.Reply {
-        precondition(rounds > .zero, "A loop has at least one round.")
-        precondition(uses > .zero, "A round runs at least one use.")
         var entries = turn.entries
         var spent: Language.Model.Tokens?
         var round: Cardinal = .one
-        while true {
-            let last = round == rounds
+        while round <= rounds {
+            let last = round == rounds || uses == .zero
             guard !Task.isCancelled else { throw Language.Model.Error(.cancelled, tokens: spent) }
             await observe(.calling(round: round, tools: !last))
             let reply = try await reply(to: turn, entries: entries, tools: !last, spent: spent, call: call)
@@ -118,12 +116,13 @@ extension Language.Model {
                 await observe(.answering)
                 return Language.Model.Reply(text: reply.text, tokens: spent)
             }
-            let ran = Array(reply.uses.prefix(Int(clamping: uses)))
+            let ran = Array(reply.uses.prefix(uses))
             await observe(.using(ran))
             entries.append(.model(reply.text, uses: ran))
             try await run(ran, into: &entries, spent: spent, perform: perform)
             round = round.add.saturating(.one)
         }
+        throw Language.Model.Error(.empty, tokens: spent)
     }
 
     static func reply(

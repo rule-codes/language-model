@@ -87,6 +87,42 @@ extension Language.Model {
             #expect(entries.count == 4)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a loop of no rounds makes no call and has no answer`() async throws {
+            let script = Language.Model.Script(replies: [.init(text: "Done.", tokens: 5)])
+            let log = Log()
+            await #expect(throws: Language.Model.Error(.empty)) {
+                try await script.model.answer(
+                    Self.turn,
+                    rounds: 0,
+                    uses: 1,
+                    observe: { step in await log.record(step) },
+                    perform: { use in await log.perform(use) }
+                )
+            }
+            #expect(await script.turns.isEmpty)
+            #expect(await log.steps.isEmpty)
+        }
+
+        @Test(.timeLimit(.minutes(1))) func `a loop that may run no use offers no tools and answers in its first round`()
+            async throws
+        {
+            let script = Language.Model.Script(replies: [
+                .init(text: "A mountain lake.", uses: [Self.use("a")], tokens: 5)
+            ])
+            let log = Log()
+            let reply = try await script.model.answer(
+                Self.turn,
+                rounds: 3,
+                uses: 0,
+                observe: { step in await log.record(step) },
+                perform: { use in await log.perform(use) }
+            )
+            #expect(reply == .init(text: "A mountain lake.", tokens: 5))
+            #expect(await script.turns.map(\.tools) == [[]])
+            #expect(await log.steps == [.calling(round: 1, tools: false), .answering])
+            #expect(await log.performed.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `the observer hears each step in order`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "", uses: [Self.use("a")]),
