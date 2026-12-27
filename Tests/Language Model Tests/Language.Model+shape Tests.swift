@@ -50,6 +50,21 @@ extension Language.Model {
             }
         }
 
+        @Test(.timeLimit(.minutes(1))) func `a shape that points nowhere fails with the shape's error and the tokens spent`()
+            async throws
+        {
+            let shape = try JSON_Schema(["$ref": "#/$defs/letter"])
+            let script = Language.Model.Script(replies: [.init(text: #"{"sender":"Ada"}"#, tokens: 5)])
+            let error = await #expect(throws: Language.Model.Error.self) {
+                _ = try await script.model(Self.turn, shape: shape)
+            }
+            guard case .shape(.reference) = error?.reason else {
+                Issue.record("expected a reference that is not found, got \(String(describing: error))")
+                return
+            }
+            #expect(error?.tokens == 5)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `the answer loop states the shape in every round`() async throws {
             let use = Language.Model.Use(id: "a", name: "lookup", arguments: "{}")
             let script = Language.Model.Script(replies: [

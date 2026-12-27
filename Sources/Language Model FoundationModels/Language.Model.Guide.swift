@@ -102,7 +102,9 @@
                     numbers.append(.maximum(number.double))
 
                 case .exclusiveMaximum(let number):
-                    if let above = Int(exactly: number.double.rounded(.up)) { integers.append(.maximum(above - 1)) }
+                    if let above = Int(exactly: number.double.rounded(.up)), above > .min {
+                        integers.append(.maximum(above - 1))
+                    }
                     numbers.append(.maximum(number.double.nextDown))
 
                 default:

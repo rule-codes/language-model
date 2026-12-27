@@ -145,6 +145,19 @@
                     }
                 }
 
+                @Test func `a bound below every integer gives no guide for integers`() throws {
+                    for (bound, count) in [(Int.min, 0), (Int.min + 1024, 1), (0, 1)] {
+                        let shape = try JSON_Schema([
+                            "type": "integer", "exclusiveMaximum": .number(.init(bound)),
+                        ])
+                        guard case .object(let object) = shape else {
+                            Issue.record("expected an object, got \(shape)")
+                            return
+                        }
+                        #expect(Language.Model.Guide(object).integers.count == count)
+                    }
+                }
+
                 @Test func `a definition has a name the model on the device takes`() {
                     #expect(Language.Model.Guide.name("#/$defs/place") == "defs.place")
                     #expect(Language.Model.Guide.name("reply.first/last name") == "reply.first-2flast-20name")

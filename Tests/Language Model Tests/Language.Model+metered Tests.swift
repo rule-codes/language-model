@@ -116,6 +116,16 @@ extension Language.Model {
             _ = try await model(Self.turn)
         }
 
+        @Test(.timeLimit(.minutes(1))) func `an instant past the last date of the calendar is refused, and makes no call`()
+            async throws
+        {
+            let memory = Self.memory(at: Now(.max), rule: .init { _ in .seconds(3600) })
+            let script = Language.Model.Script(replies: [.init(text: "Hi.")])
+            let model = script.model.metered(by: memory.meter) { _ in 100 }
+            await #expect(throws: Language.Model.Error(.refused(.calendar))) { try await model(Self.turn) }
+            #expect(await script.turns.isEmpty)
+        }
+
         @Test(.timeLimit(.minutes(1))) func `the day follows the zone rule`() async throws {
             let memory = Self.memory(at: Now(Self.night), rule: .init { _ in .seconds(3600) })
             let model = Language.Model.Script(replies: [.init(text: "Hi.", tokens: 1)]).model
