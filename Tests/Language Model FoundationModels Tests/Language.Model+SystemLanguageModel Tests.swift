@@ -4,6 +4,7 @@
         import IETF_RFC_8259
         import JSON_Schema
         import Language_Model
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         @testable import Language_Model_FoundationModels
@@ -38,13 +39,13 @@
                     ])
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `a reply carries the text and the tokens`() async throws {
+                @Test(.hang) func `a reply carries the text and the tokens`() async throws {
                     let turn = Language.Model.Turn(instructions: "Be short.", entries: [.person("Hello.")])
                     let reply = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .text("Hi.")))
                     #expect(reply == Language.Model.Reply(text: "Hi.", tokens: 13))
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `the uses of a round come back unanswered, with their ids`() async throws {
+                @Test(.hang) func `the uses of a round come back unanswered, with their ids`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("The weather in Paris and Rome?")], tools: [Self.tool])
                     let reply = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .calls(Self.uses)))
                     #expect(reply.uses.map(\.id) == ["a", "b"])
@@ -52,7 +53,7 @@
                     #expect(reply.uses.map(\.arguments) == Self.uses.map(\.arguments))
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `the pieces of a streamed text joined are the reply`() async throws {
+                @Test(.hang) func `the pieces of a streamed text joined are the reply`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Hello.")])
                     for answer in [Rehearsal.Answer.text("Hi."), .parts(["A ", "mountain ", "lake."], uses: [])] {
                         let finished = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: answer))
@@ -61,7 +62,7 @@
                     }
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `a use whose arguments come in parts is one whole piece`() async throws {
+                @Test(.hang) func `a use whose arguments come in parts is one whole piece`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("The weather in Paris and Rome?")], tools: [Self.tool])
                     var uses: [[Language.Model.Use]] = []
                     for try await piece in Pieces(to: turn, from: Rehearsal(answer: .parts([], uses: Self.uses))) {
@@ -71,7 +72,7 @@
                     #expect(uses.joined().map(\.arguments) == Self.uses.map(\.arguments))
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `a streamed error at the start and in the middle is the finished form's error`() async throws {
+                @Test(.hang) func `a streamed error at the start and in the middle is the finished form's error`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Hello.")])
                     for answer in [Rehearsal.Answer.timeout, .broken("Half ")] {
                         let error = await #expect(throws: Language.Model.Error.self) {
@@ -81,7 +82,7 @@
                     }
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `a shaped answer comes as one piece`() async throws {
+                @Test(.hang) func `a shaped answer comes as one piece`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Read it.")], shape: try Self.shape())
                     let answer = Rehearsal.Answer.parts([#"{"sender": "Ada","#, #" "pages": 2}"#], uses: [])
                     var pieces: [Language.Model.Reply] = []
@@ -90,7 +91,7 @@
                     #expect(try pieces.first?.value(of: Self.shape()) == ["sender": "Ada", "pages": 2])
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `a refusal is rejected and a timeout is unreachable`() async throws {
+                @Test(.hang) func `a refusal is rejected and a timeout is unreachable`() async throws {
                     let turn = Language.Model.Turn(entries: [.person("Hello.")])
                     let refusal = await #expect(throws: Language.Model.Error.self) {
                         _ = try await Language.Model.Reply(to: turn, from: Rehearsal(answer: .refusal("unsafe")))
@@ -176,13 +177,13 @@
                     #expect(Language.Model.Availability(.unavailable(.deviceNotEligible)) == .unavailable(.ineligible))
                 }
 
-                @Test(.timeLimit(.minutes(1))) func `the first availability is the state now`() async {
+                @Test(.hang) func `the first availability is the state now`() async {
                     let system = SystemLanguageModel.default
                     var iterator = Language.Model(system).availabilities().makeAsyncIterator()
                     #expect(await iterator.next() == Language.Model.Availability(system.availability))
                 }
 
-                @Test(.enabled(if: SystemLanguageModel.default.isAvailable), .timeLimit(.minutes(1)))
+                @Test(.enabled(if: SystemLanguageModel.default.isAvailable), .hang)
                 func `the model on the device answers, asks for a tool and holds a shape`() async throws {
                     let model = Language.Model(SystemLanguageModel.default)
                     let reply = try await model(.init(entries: [.person("Reply with the one word: hello")]))

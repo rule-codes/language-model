@@ -33,6 +33,7 @@ let package = Package(
             branch: "main",
             traits: ["Gregorian"]
         ),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -74,6 +75,7 @@ let package = Package(
                 .product(name: "Calendar Gregorian", package: "calendar"),
                 .product(name: "JSON Schema", package: "json-schema"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -83,6 +85,7 @@ let package = Package(
                 .target(name: "Language Model FoundationModels"),
                 .product(name: "JSON Schema", package: "json-schema"),
                 .product(name: "IETF RFC 8259", package: "ietf-rfc-8259"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

@@ -1,6 +1,7 @@
 import Cardinal
 import Language_Model
 import Language_Model_Test_Support
+import Standard_Library_Extensions_Test_Support
 import Testing
 
 extension Language.Model {
@@ -31,7 +32,7 @@ extension Language.Model {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the loop stops at the round limit and the last round offers no tools`() async throws {
+        @Test(.hang) func `the loop stops at the round limit and the last round offers no tools`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "", uses: [Self.use("a")], tokens: 10),
                 .init(text: "", uses: [Self.use("b")], tokens: 20),
@@ -49,7 +50,7 @@ extension Language.Model {
             #expect(await log.performed == ["a", "b"])
         }
 
-        @Test(.timeLimit(.minutes(1))) func `each result goes back under its use's id, after the model's entry`() async throws {
+        @Test(.hang) func `each result goes back under its use's id, after the model's entry`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "Looking.", uses: [Self.use("a"), Self.use("b")]),
                 .init(text: "A mountain lake."),
@@ -70,7 +71,7 @@ extension Language.Model {
             )
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a round runs at most the given number of uses, and the entry holds only those`()
+        @Test(.hang) func `a round runs at most the given number of uses, and the entry holds only those`()
             async throws
         {
             let script = Language.Model.Script(replies: [
@@ -87,7 +88,7 @@ extension Language.Model {
             #expect(entries.count == 4)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a loop of no rounds makes no call and has no answer`() async throws {
+        @Test(.hang) func `a loop of no rounds makes no call and has no answer`() async throws {
             let script = Language.Model.Script(replies: [.init(text: "Done.", tokens: 5)])
             let log = Log()
             await #expect(throws: Language.Model.Error(.empty)) {
@@ -103,7 +104,7 @@ extension Language.Model {
             #expect(await log.steps.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a loop that may run no use offers no tools and answers in its first round`()
+        @Test(.hang) func `a loop that may run no use offers no tools and answers in its first round`()
             async throws
         {
             let script = Language.Model.Script(replies: [
@@ -123,7 +124,7 @@ extension Language.Model {
             #expect(await log.performed.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `the observer hears each step in order`() async throws {
+        @Test(.hang) func `the observer hears each step in order`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "", uses: [Self.use("a")]),
                 .init(text: "Done."),
@@ -146,7 +147,7 @@ extension Language.Model {
             )
         }
 
-        @Test(.timeLimit(.minutes(1))) func `an empty last reply fails, with the tokens of every round`() async throws {
+        @Test(.hang) func `an empty last reply fails, with the tokens of every round`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "", uses: [Self.use("a")], tokens: 5),
                 .init(text: "", tokens: 7),
@@ -156,7 +157,7 @@ extension Language.Model {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a failing model fails the loop, with the tokens of the rounds before it`()
+        @Test(.hang) func `a failing model fails the loop, with the tokens of the rounds before it`()
             async throws
         {
             let script = Language.Model.Script([
@@ -168,7 +169,7 @@ extension Language.Model {
             }
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a cancelled task stops the loop before the next call`() async throws {
+        @Test(.hang) func `a cancelled task stops the loop before the next call`() async throws {
             let script = Language.Model.Script(replies: [.init(text: "Done.")])
             let (gate, _) = AsyncStream<Void>.makeStream()
             let task = Task {
@@ -180,7 +181,7 @@ extension Language.Model {
             #expect(await script.turns.isEmpty)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a cancelled task stops the loop before the next use`() async throws {
+        @Test(.hang) func `a cancelled task stops the loop before the next use`() async throws {
             let script = Language.Model.Script(replies: [
                 .init(text: "", uses: [Self.use("a"), Self.use("b")]),
                 .init(text: "Done."),
