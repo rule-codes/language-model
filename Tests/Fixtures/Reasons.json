@@ -1,7 +1,7 @@
 [
   {
     "place": "Sources/Language Model/Language.Model.Availability.Updates.swift makeAsyncIterator unseen",
-    "digest": "5690dd12736e0f9b-5c4e7d8ffb71b9b1",
+    "digest": "21082a9ab4ad99e1-9a7538a8956e2138",
     "claim": "safe",
     "reason": "The call hands over no argument. It is made on the AsyncStream that the case Source.stream holds, as init(_:) stored it, and AsyncStream documents no stream it refuses: finished, cancelled or read by another iterator, it gives an iterator.",
     "writer": 9674
