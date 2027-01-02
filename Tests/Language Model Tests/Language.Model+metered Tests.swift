@@ -83,6 +83,12 @@ extension Language.Model {
             #expect(try await memory.count(day: Self.first) == 200)
         }
 
+        @Test(.hang) func `a reservation settled with nothing is free again`() async throws {
+            let memory = Self.memory(day: 100)
+            #expect(await Language.Model.Laws.refund(memory.meter, 100))
+            #expect(try await memory.count(day: Self.first) == 0)
+        }
+
         @Test(.hang) func `a refused reservation makes no call`() async throws {
             let memory = Self.memory(day: 150)
             let script = Language.Model.Script(replies: [

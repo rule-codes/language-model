@@ -37,3 +37,17 @@ extension Language.Model.Laws {
         do throws(Language.Model.Error) { return .success(try await call()) } catch { return .failure(error) }
     }
 }
+
+extension Language.Model.Laws {
+    public static func refund(_ meter: Language.Model.Meter, _ tokens: Language.Model.Tokens) async -> Bool {
+        do throws(Language.Model.Meter.Error) {
+            let first = try await meter.reserve(tokens)
+            await meter.settle(first, used: .zero)
+            let second = try await meter.reserve(tokens)
+            await meter.settle(second, used: .zero)
+            return first.tokens == tokens && second.tokens == tokens
+        } catch {
+            return false
+        }
+    }
+}
