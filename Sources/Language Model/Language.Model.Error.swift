@@ -1,7 +1,7 @@
 public import Language
 
 extension Language.Model {
-    public struct Error: Swift.Error, Sendable, Hashable {
+    public struct Error: Swift.Error, Hashable {
         public var reason: Language.Model.Cause
 
         public var tokens: Language.Model.Tokens?
